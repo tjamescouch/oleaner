@@ -28,7 +28,7 @@ The search works like solving a Rubik's cube:
 | Parser, moves, energy, annealer, freezing, invariants, CLI | Tested here (30 tests) against a mock kernel and a fake `lean` binary |
 | End to end on the toy (`examples/Rev.lean`) | The mock run recovers the original lemma structure, names included, on every seed tried |
 | **Real Lean** | **Never run.** I couldn't install Lean in my sandbox. Start with `scripts/smoke.py`. |
-| `ReplChecker` | Written to the leanprover-community/repl protocol but untested. Experimental. |
+| `ReplChecker` | Written to the leanprover-community/repl protocol (run as `lake env <repl binary>`) but untested. Experimental. |
 | LLM proposer | Request/parse path tested with a fake client; never called the real API |
 
 The mock kernel (`tests/toy_oracle.py`) is a crude imitation of Lean. It
@@ -73,7 +73,7 @@ Common flags:
 - `--project DIR` checks through `lake env lean` inside a Lake project. You need this for Mathlib. Omit it for core-only files.
 - `--cache c.json` persists kernel results across runs.
 - `--config X.toml` loads weights, tactics and the schedule. See `examples/mathlib.toml`.
-- `--repl` uses the REPL checker (experimental). It loads imports once, which is much faster with Mathlib.
+- `--repl PATH/TO/repl` uses the REPL checker (experimental). It loads imports once, which is much faster with Mathlib. See "Mathlib setup" below.
 
 `anneal` writes `OUT.jsonl` next to the output. It has one record per step:
 the move, the outcome (`accepted` / `kernel` / `metropolis` / `invariant`),
@@ -129,4 +129,19 @@ annealer/
 scripts/smoke.py   staged test against real Lean
 examples/Rev.lean  toy target (core Lean only)
 tests/             pytest suite, mock oracle, fake `lean` binary
+```
+
+## Mathlib setup
+
+```bash
+cd ~/dev
+lake +leanprover-community/mathlib4:lean-toolchain new annealer_math math
+cd annealer_math && lake exe cache get && lake build      # downloads prebuilt Mathlib
+
+cd ~/dev && git clone https://github.com/leanprover-community/repl
+cp annealer_math/lean-toolchain repl/lean-toolchain       # REPL must match the project's Lean
+cd repl && lake build
+
+cd ~/dev/lean-annealer
+python3 scripts/smoke.py --project ~/dev/annealer_math --repl ~/dev/repl/.lake/build/bin/repl
 ```

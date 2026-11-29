@@ -154,18 +154,25 @@ class FileChecker(Checker):
 class ReplChecker(Checker):
     """EXPERIMENTAL. Uses https://github.com/leanprover-community/repl.
 
-    The file's header (everything before the first theorem/def) is sent once
-    to build an environment; each check sends the remainder against it.
-    Requires `repl` as a dependency of your Lake project (`lake exe repl`).
+    The file's header (everything before the first theorem) is sent once to
+    build an environment; each check sends the remainder against it.
+    `repl_bin` is the built REPL executable (repl/.lake/build/bin/repl), run
+    from the project root under `lake env` so it can find the project's imports.
+    The REPL must be built with the same Lean toolchain as the project.
     """
 
-    def __init__(self, project: Path, header: str, timeout: float = 120.0, cache_path: Path | None = None):
+    def __init__(self, project: Path, header: str, repl_bin: Path, timeout: float = 120.0,
+                 cache_path: Path | None = None):
         super().__init__(cache_path)
         self.project = Path(project).resolve()
         self.timeout = timeout
         self.header = header
+        repl_bin = Path(repl_bin).expanduser().resolve()
+        if not repl_bin.exists():
+            raise FileNotFoundError(f"REPL binary not found: {repl_bin} (run `lake build` in the repl checkout)")
+        lake = shutil.which("lake") or os.path.expanduser("~/.elan/bin/lake")
         self.proc = subprocess.Popen(
-            ["lake", "exe", "repl"],
+            [lake, "env", str(repl_bin)],
             cwd=self.project,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

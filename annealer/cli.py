@@ -17,7 +17,7 @@ from .scramble import probe, scramble
 def _checker(args, cfg: Config, f: LeanFile | None = None):
     project = Path(args.project) if args.project else None
     cache = Path(args.cache) if getattr(args, "cache", None) else None
-    if getattr(args, "repl", False):
+    if getattr(args, "repl", None):
         if project is None or f is None:
             sys.exit("--repl needs --project")
         header = ""
@@ -25,7 +25,7 @@ def _checker(args, cfg: Config, f: LeanFile | None = None):
             if isinstance(c, Decl):
                 break
             header += c
-        return ReplChecker(project, header, cfg.check_timeout, cache)
+        return ReplChecker(project, header, Path(args.repl), cfg.check_timeout, cache)
     return FileChecker(project, cfg.check_timeout, cache)
 
 
@@ -121,7 +121,8 @@ def main(argv=None):
         sp.add_argument("--config")
         sp.add_argument("--project", help="Lake project root (omit for bare `lean`, core-only files)")
         sp.add_argument("--cache", help="JSON cache of kernel results")
-        sp.add_argument("--repl", action="store_true", help="use leanprover-community/repl (experimental)")
+        sp.add_argument("--repl", metavar="REPL_BIN",
+                        help="path to a built leanprover-community/repl binary (experimental, faster)")
         if needs_target:
             sp.add_argument("--target", required=True)
 

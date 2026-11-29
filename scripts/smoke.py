@@ -3,7 +3,7 @@
 
     python scripts/smoke.py                       # core Lean only, uses examples/Rev.lean
     python scripts/smoke.py --project ~/my-lake   # also exercise `lake env lean`
-    python scripts/smoke.py --project ~/my-lake --repl   # also the REPL checker
+    python scripts/smoke.py --project ~/my-lake --repl ~/dev/repl/.lake/build/bin/repl
 
 Each stage prints PASS/FAIL with the first Lean errors. Paste the output back
 to Claude if anything fails.
@@ -153,21 +153,41 @@ def s_anneal(checker, cfg):
     return r.ok
 
 
-@stage("7. REPL checker (experimental)")
-def s_repl(project, f):
-    header = ""
-    for c in f.chunks:
-        if isinstance(c, Decl):
-            break
-        header += c
-    rc = ReplChecker(Path(project), header)
+MATHLIB_TOY = """import Mathlib
+
+theorem sq_nonneg' (x : ℝ) : 0 ≤ x ^ 2 := by positivity
+
+theorem two_mul_le (a b : ℝ) : 2 * a * b ≤ a ^ 2 + b ^ 2 := by
+  nlinarith [sq_nonneg' (a - b)]
+"""
+
+
+@stage("7. Mathlib import works through `lake env lean`")
+def s_mathlib(project):
+    fc = FileChecker(Path(project), 600)
+    r = fc.check(MATHLIB_TOY)
+    for e in r.errors[:5]:
+        print("  ", e)
+    print(f"  ({r.seconds:.1f}s per check -- this is the import cost the REPL avoids)")
+    bad = fc.check(MATHLIB_TOY.replace("by positivity", "by rfl"))
+    print(f"  broken variant rejected: {not bad.ok}")
+    return r.ok and not bad.ok
+
+
+@stage("8. REPL checker (experimental)")
+def s_repl(project, f, repl_bin):
+    import time
+    rc = ReplChecker(Path(project), "import Mathlib\n", Path(repl_bin), 600)
     try:
-        good = rc.check(f.render())
-        bad = f.clone()
-        bad.get("app_nil").set_body(" by rfl")
-        badr = rc.check(bad.render())
-        print(f"  original: {good.ok} {good.errors[:2]}   broken: {badr.ok} {badr.errors[:1]}")
-        return good.ok and not badr.ok
+        body = MATHLIB_TOY
+        t0 = time.time()
+        good = rc.check(body)
+        t1 = time.time()
+        bad = rc.check(body.replace("by positivity", "by rfl"))
+        t2 = time.time()
+        print(f"  good file: ok={good.ok} {good.errors[:2]}  ({t1 - t0:.2f}s)")
+        print(f"  broken file: ok={bad.ok} {bad.errors[:1]}  ({t2 - t1:.2f}s)")
+        return good.ok and not bad.ok
     finally:
         rc.close()
 
@@ -175,20 +195,16 @@ def s_repl(project, f):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--project", help="Lake project root to check through `lake env lean`")
-    ap.add_argument("--repl", action="store_true")
+    ap.add_argument("--repl", metavar="REPL_BIN", help="built repl binary, e.g. ~/dev/repl/.lake/build/bin/repl")
     ap.add_argument("--lean", default="lean", help="lean executable (bare mode)")
     args = ap.parse_args()
 
     cfg = Config()
     f = LeanFile.parse((ROOT / "examples" / "Rev.lean").read_text())
-    if args.project:
-        # copy the toy into the project so `lake env lean` sees it
-        checker = FileChecker(Path(args.project), cfg.check_timeout)
-        lean_cmd = checker.cmd
-    else:
-        checker = FileChecker(None, cfg.check_timeout)
-        checker.cmd = [args.lean]
-        lean_cmd = [args.lean]
+    # the core-only toy always runs on bare `lean`; --project adds the Mathlib stages
+    checker = FileChecker(None, cfg.check_timeout)
+    checker.cmd = [args.lean]
+    lean_cmd = [args.lean]
 
     if not s_toolchain(lean_cmd):
         print("\nNo working Lean; stopping.")
@@ -198,11 +214,12 @@ def main():
         s_scramble(checker, f)
         s_probe(checker, f, cfg)
         s_anneal(checker, cfg)
-    if args.repl:
-        if not args.project:
-            print("\n--repl needs --project")
-        else:
-            s_repl(args.project, f)
+    if args.project:
+        s_mathlib(args.project)
+        if args.repl:
+            s_repl(args.project, f, args.repl)
+    elif args.repl:
+        print("\n--repl needs --project")
 
     print("\n=== summary")
     for name, ok in results:
