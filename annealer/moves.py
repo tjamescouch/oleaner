@@ -258,6 +258,18 @@ APPLY = {
 }
 
 
+def is_automated(proof: str, tactics: list[str]) -> bool:
+    """Already closed by one automation call (or a bare `rfl` term)?
+
+    Swapping one automation tactic for another is a sidegrade that only makes
+    the annealer churn, so such proofs get no further automate_* proposals.
+    """
+    p = normalize_ws(proof)
+    if p == "rfl":
+        return True
+    return p.startswith("by ") and p[3:] in tactics
+
+
 def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: str) -> list[Move]:
     """All rule-based moves applicable to non-frozen decls."""
     moves: list[Move] = []
@@ -265,8 +277,9 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
     for d in decls:
         if d.name in frozen:
             continue
-        for t in tactics:
-            moves.append(Move("automate_decl", d.name, {"tactic": t}))
+        if not is_automated(d.body, tactics):
+            for t in tactics:
+                moves.append(Move("automate_decl", d.name, {"tactic": t}))
         if d.name != target and f.users(d.name):
             moves.append(Move("inline_decl", d.name, {"protected": target}))
         lines = d.tactic_lines()
@@ -275,8 +288,9 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
                 moves.append(Move("extract_have", d.name, {"have": k}))
                 moves.append(Move("extract_have", d.name, {"have": k, "fresh": True}))
                 moves.append(Move("delete_have", d.name, {"have": k}))
-                for t in tactics:
-                    moves.append(Move("automate_have", d.name, {"have": k, "tactic": t}))
+                if not is_automated(h.proof, tactics):
+                    for t in tactics:
+                        moves.append(Move("automate_have", d.name, {"have": k, "tactic": t}))
             for k, _al in enumerate(_aliases(lines)):
                 moves.append(Move("unalias", d.name, {"alias": k}))
     keys: dict[str, str] = {}

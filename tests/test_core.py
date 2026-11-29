@@ -248,3 +248,11 @@ def test_cli_end_to_end(tmp_path):
     assert sorted(LeanFile.parse(out.read_text()).names()) == sorted(LEMMAS)
     r = run("probe", str(out))
     assert "IDEA" in r.stdout and "glue" in r.stdout
+
+
+def test_no_automation_sidegrades():
+    f = LeanFile.parse(REV)
+    moves = enumerate_moves(f, ["rfl", "trivial", "simp"], set(), "rev_rev")
+    auto = {m.target for m in moves if m.kind == "automate_decl"}
+    assert "app_nil_left" not in auto and "rev_single" not in auto   # already `rfl`
+    assert "app_nil" in auto
