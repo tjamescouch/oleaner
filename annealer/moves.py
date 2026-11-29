@@ -356,7 +356,18 @@ def generalize(f: LeanFile, mv: Move):
     return f, {d.name, name}
 
 
+def delete_decl(f: LeanFile, mv: Move):
+    """Delete a theorem nothing else mentions (dead after other moves)."""
+    if mv.target == mv.args.get("protected") or f.get(mv.target) is None:
+        return None
+    if f.mentioned_anywhere(mv.target, exclude=mv.target):
+        return None
+    f.chunks.pop(f.index(mv.target))
+    return f, set()
+
+
 APPLY = {
+    "delete_decl": delete_decl,
     "generalize": generalize,
     "unalias": unalias,
     "extract_have": extract_have,
@@ -393,6 +404,8 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
                 moves.append(Move("automate_decl", d.name, {"tactic": t}))
         if d.name != target and f.users(d.name):
             moves.append(Move("inline_decl", d.name, {"protected": target}))
+        if d.name != target and not f.mentioned_anywhere(d.name, exclude=d.name):
+            moves.append(Move("delete_decl", d.name, {"protected": target}))
         lines = d.tactic_lines()
         if lines is not None:
             for k, h in enumerate(parse_haves(lines)):

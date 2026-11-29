@@ -281,3 +281,12 @@ def test_generalize_rejects_mismatched_shapes():
     src = SUMSQ.replace("have h3 : 2 * (c * a) ≤ c ^ 2 + a ^ 2", "have h3 : 2 * (c * a) ≤ a ^ 2 + c ^ 2")
     from annealer.moves import have_groups
     assert sorted(map(len, have_groups(LeanFile.parse(src).get("sum_sq_ge")).values())) == [1, 2]
+
+
+def test_delete_dead_decl():
+    f = LeanFile.parse(REV)
+    assert Move("delete_decl", "app_nil", {"protected": "rev_rev"}).apply(f) is None   # still used
+    src = REV + "\ntheorem dead (n : Nat) : n = n := rfl\n"
+    g, _ = Move("delete_decl", "dead", {"protected": "rev_rev"}).apply(LeanFile.parse(src))
+    assert "dead" not in g.names()
+    assert Move("delete_decl", "rev_rev", {"protected": "rev_rev"}).apply(f) is None
