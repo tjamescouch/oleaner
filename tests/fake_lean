@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+# Fake `lean` for testing the subprocess path: runs the toy oracle on the file.
+import sys, os
+sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.realpath(__file__))), os.path.dirname(os.path.realpath(__file__))]
+if sys.argv[1:] == ["--version"]:
+    print("Lean (fake oracle, not real Lean)"); sys.exit(0)
+from toy_oracle import oracle
+src = open(sys.argv[-1]).read()
+if oracle(src):
+    sys.exit(0)
+print(f"{sys.argv[-1]}:1:0: error: rejected by fake oracle"); sys.exit(1)

@@ -1,0 +1,20 @@
+[project]
+name = "lean-annealer"
+version = "0.1.0"
+description = "Anneal kernel-checked Lean 4 proofs toward their conceptual skeleton"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+llm = ["anthropic"]
+dev = ["pytest"]
+
+[project.scripts]
+annealer = "annealer.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["annealer"]

@@ -1,0 +1,288 @@
+"""Macro-moves: composite transformations meant to map valid proofs to valid proofs.
+
+The Rubik's-cube idea: instead of arbitrary text edits (which almost always
+break the proof), each move is a structured transformation that *should*
+preserve validity -- extract a `have` into a lemma, inline a lemma as a
+`have`, replace a step with an automation call, merge duplicate lemmas.
+"Should" because these work on text; the Lean kernel has the final word and
+any move it rejects is simply discarded.
+
+Every move returns (new_file, touched_names) or None if not applicable.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from .proof import Decl, Have, LeanFile, parse_haves, render_proof
+from .syntax import mentions, normalize_ws, reindent, rename
+
+
+@dataclass
+class Move:
+    kind: str
+    target: str                       # decl the move is "about" (for freezing stats)
+    args: dict = field(default_factory=dict)
+
+    def describe(self) -> str:
+        a = ",".join(f"{k}={v}" for k, v in sorted(self.args.items()) if k != "text")
+        return f"{self.kind}({self.target}{',' if a else ''}{a})"
+
+    def apply(self, f: LeanFile):
+        fn = APPLY[self.kind]
+        return fn(f.clone(), self)
+
+
+# ---------------------------------------------------------------------------
+# helpers
+
+def _have_text(h: Have, proof_text: str) -> list[str]:
+    """Render a have as lines at indent h.indent."""
+    pad = " " * h.indent
+    rendered = render_proof(proof_text, h.indent + 2)
+    return (pad + h.header() + " :=" + rendered).split("\n")
+
+
+def _ensure_tactic(d: Decl) -> list[str]:
+    """Tactic lines for d's body, converting a term proof to `exact`."""
+    lines = d.tactic_lines()
+    if lines is not None:
+        return lines
+    term = d.body.strip()
+    return ("  exact " + render_proof(term, 4).lstrip()).split("\n")
+
+
+# ---------------------------------------------------------------------------
+# moves
+
+def extract_have(f: LeanFile, mv: Move):
+    """Lift a top-level `have` in decl `target` to a theorem placed before it."""
+    d = f.get(mv.target)
+    if d is None:
+        return None
+    lines = d.tactic_lines()
+    if lines is None:
+        return None
+    haves = parse_haves(lines)
+    k = mv.args["have"]
+    if k >= len(haves):
+        return None
+    h = haves[k]
+    fresh = mv.args.get("fresh", False)
+    if not fresh and not h.anonymous and h.name not in f.names():
+        new_name, keep_alias = h.name, False
+    else:
+        new_name, keep_alias = f.fresh_name(f"{d.name}_{h.name}"), True
+    sig = (" " + h.binder_text if h.binders else "") + " : " + h.type + " "
+    new_decl = Decl("", "theorem", new_name, sig, render_proof(h.proof, 2))
+    if keep_alias:
+        alias = " " * h.indent + ("have := @" if h.anonymous else f"have {h.name} := @") + new_name
+        new_lines = lines[: h.start] + [alias] + lines[h.end :]
+    else:
+        new_lines = lines[: h.start] + lines[h.end :]
+    if not any(l.strip() for l in new_lines):
+        return None
+    d.set_tactic_lines(new_lines)
+    f.chunks.insert(f.index(d.name), new_decl)
+    return f, {d.name, new_name}
+
+
+def inline_decl(f: LeanFile, mv: Move):
+    """Inline theorem `target` as a `have` at the top of every user; delete it."""
+    lem = f.get(mv.target)
+    if lem is None or mv.target == mv.args.get("protected"):
+        return None
+    users = f.users(lem.name)
+    if not users:
+        return None
+    # don't inline if non-decl chunks (e.g. #check, attribute) mention it
+    for c in f.chunks:
+        if isinstance(c, str) and mentions(c, lem.name):
+            return None
+    binders, typ = lem.binders_and_type()
+    h = Have(0, 0, 2, lem.name, False, binders, typ, lem.body.strip())
+    have_lines = _have_text(h, lem.body.strip())
+    touched = set()
+    for u in users:
+        if mentions(u.signature, lem.name):
+            return None  # used in a statement, not a proof
+        lines = _ensure_tactic(u)
+        u.set_tactic_lines(have_lines + lines)
+        touched.add(u.name)
+    f.chunks.pop(f.index(lem.name))
+    return f, touched
+
+
+def automate_decl(f: LeanFile, mv: Move):
+    d = f.get(mv.target)
+    if d is None:
+        return None
+    new = " by " + mv.args["tactic"]
+    if normalize_ws(d.body) == normalize_ws(new):
+        return None
+    d.set_body(new)
+    return f, {d.name}
+
+
+def automate_have(f: LeanFile, mv: Move):
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    haves = parse_haves(lines)
+    k = mv.args["have"]
+    if k >= len(haves):
+        return None
+    h = haves[k]
+    if normalize_ws(h.proof) == normalize_ws("by " + mv.args["tactic"]):
+        return None
+    new_have = _have_text(h, "by " + mv.args["tactic"])
+    d.set_tactic_lines(lines[: h.start] + new_have + lines[h.end :])
+    return f, {d.name}
+
+
+def delete_have(f: LeanFile, mv: Move):
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    haves = parse_haves(lines)
+    k = mv.args["have"]
+    if k >= len(haves):
+        return None
+    h = haves[k]
+    new_lines = lines[: h.start] + lines[h.end :]
+    if not any(l.strip() for l in new_lines):
+        return None
+    d.set_tactic_lines(new_lines)
+    return f, {d.name}
+
+
+def dedup(f: LeanFile, mv: Move):
+    """Remove decl `target` whose statement duplicates `keep`; rename references."""
+    keep, drop = f.get(mv.args["keep"]), f.get(mv.target)
+    if keep is None or drop is None or keep.statement_key() != drop.statement_key():
+        return None
+    if f.index(keep.name) > f.index(drop.name):
+        return None
+    f.chunks.pop(f.index(drop.name))
+    touched = {keep.name}
+    for i, c in enumerate(f.chunks):
+        if isinstance(c, Decl):
+            if mentions(c.signature + c.body, drop.name):
+                c.signature = rename(c.signature, drop.name, keep.name)
+                c.body = rename(c.body, drop.name, keep.name)
+                touched.add(c.name)
+        elif mentions(c, drop.name):
+            f.chunks[i] = rename(c, drop.name, keep.name)
+    return f, touched
+
+
+def replace_decl(f: LeanFile, mv: Move):
+    """Replace decl `target` with arbitrary new decl text (LLM proposals)."""
+    if f.get(mv.target) is None:
+        return None
+    new = LeanFile.parse(mv.args["text"].strip() + "\n\n")
+    new_decls = new.decls()
+    if not new_decls:
+        return None
+    # new decls must not collide with existing names (other than the target)
+    existing = set(f.names()) - {mv.target}
+    if any(d.name in existing for d in new_decls):
+        return None
+    for d in new_decls:
+        d.trail = "\n\n"
+        d.prefix = d.prefix  # attributes allowed; kernel decides
+    i = f.index(mv.target)
+    f.chunks[i : i + 1] = new_decls
+    return f, {d.name for d in new_decls} | {mv.target}
+
+
+ALIAS_RE = re.compile(r"^(\s*)have(?: (\S+))? := @(\S+)\s*$")
+
+
+def _aliases(lines: list[str]) -> list[tuple[int, str, str]]:
+    """(line index, local name, global name) for `have h := @g` lines."""
+    out = []
+    for i, l in enumerate(lines):
+        m = ALIAS_RE.match(l)
+        if m:
+            out.append((i, m.group(2) or "this", m.group(3)))
+    return out
+
+
+def unalias(f: LeanFile, mv: Move):
+    """Remove `have h := @g`: rename g to h globally if h is free, else rename h to g locally."""
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    al = _aliases(lines)
+    k = mv.args["alias"]
+    if k >= len(al):
+        return None
+    i, local, glob = al[k]
+    if f.get(glob) is None:
+        return None
+    rest = lines[:i] + lines[i + 1 :]
+    if not any(l.strip() for l in rest):
+        return None
+    touched = {d.name}
+    if local != "this" and local not in f.names():
+        if any(isinstance(c, str) and mentions(c, glob) for c in f.chunks):
+            return None
+        d.set_tactic_lines(rest)
+        for c in f.decls():
+            if c.name == glob:
+                c.name = local
+                touched.add(local)
+            if mentions(c.signature + c.body, glob):
+                c.signature = rename(c.signature, glob, local)
+                c.body = rename(c.body, glob, local)
+                touched.add(c.name)
+        # other decls may now contain `have local := @local`; leave for later moves
+    else:
+        d.set_tactic_lines([rename(l, local, glob) for l in rest])
+    return f, touched
+
+
+APPLY = {
+    "unalias": unalias,
+    "extract_have": extract_have,
+    "inline_decl": inline_decl,
+    "automate_decl": automate_decl,
+    "automate_have": automate_have,
+    "delete_have": delete_have,
+    "dedup": dedup,
+    "replace_decl": replace_decl,
+}
+
+
+def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: str) -> list[Move]:
+    """All rule-based moves applicable to non-frozen decls."""
+    moves: list[Move] = []
+    decls = f.decls()
+    for d in decls:
+        if d.name in frozen:
+            continue
+        for t in tactics:
+            moves.append(Move("automate_decl", d.name, {"tactic": t}))
+        if d.name != target and f.users(d.name):
+            moves.append(Move("inline_decl", d.name, {"protected": target}))
+        lines = d.tactic_lines()
+        if lines is not None:
+            for k, h in enumerate(parse_haves(lines)):
+                moves.append(Move("extract_have", d.name, {"have": k}))
+                moves.append(Move("extract_have", d.name, {"have": k, "fresh": True}))
+                moves.append(Move("delete_have", d.name, {"have": k}))
+                for t in tactics:
+                    moves.append(Move("automate_have", d.name, {"have": k, "tactic": t}))
+            for k, _al in enumerate(_aliases(lines)):
+                moves.append(Move("unalias", d.name, {"alias": k}))
+    keys: dict[str, str] = {}
+    for d in decls:
+        key = d.statement_key()
+        if key in keys and d.name != target and d.name not in frozen:
+            moves.append(Move("dedup", d.name, {"keep": keys[key]}))
+        keys.setdefault(key, d.name)
+    return moves

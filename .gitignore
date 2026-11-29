@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.annealer_tmp/
+examples/Rev_scrambled.lean
+examples/Rev_annealed.lean
+examples/*.jsonl
+*.cache.json
