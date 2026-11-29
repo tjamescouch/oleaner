@@ -256,3 +256,28 @@ def test_no_automation_sidegrades():
     auto = {m.target for m in moves if m.kind == "automate_decl"}
     assert "app_nil_left" not in auto and "rev_single" not in auto   # already `rfl`
     assert "app_nil" in auto
+
+
+SUMSQ = (ROOT / "examples" / "SumSq.lean").read_text()
+
+
+def test_generalize_finds_shared_lemma():
+    from annealer.moves import have_groups
+    f = LeanFile.parse(SUMSQ)
+    groups = list(have_groups(f.get("sum_sq_ge")).values())
+    assert groups == [[0, 1, 2]]
+    g, _ = Move("generalize", "sum_sq_ge", {"haves": [0, 1, 2]}).apply(f)
+    r = g.render()
+    assert "theorem sum_sq_ge_h1 (x : ℝ) (y : ℝ) : 2 * (x * y) ≤ x ^ 2 + y ^ 2 := by" in r
+    assert "have h2 := @sum_sq_ge_h1 b c" in r and "have h3 := @sum_sq_ge_h1 c a" in r
+    assert "sq_nonneg (x - y)" in r and "(a - b)" not in r
+    assert energy(g, Config()).total < energy(f, Config()).total - 40
+    assert check_invariants(f, g, "sum_sq_ge", Config()) is None
+
+
+def test_generalize_rejects_mismatched_shapes():
+    f = LeanFile.parse(SUMSQ)
+    assert Move("generalize", "sum_sq_ge", {"haves": [0, 5]}).apply(f) is None
+    src = SUMSQ.replace("have h3 : 2 * (c * a) ≤ c ^ 2 + a ^ 2", "have h3 : 2 * (c * a) ≤ a ^ 2 + c ^ 2")
+    from annealer.moves import have_groups
+    assert sorted(map(len, have_groups(LeanFile.parse(src).get("sum_sq_ge")).values())) == [1, 2]

@@ -14,6 +14,10 @@ The search works like solving a Rubik's cube:
   inline a lemma as a `have`, replace a step with `simp`/`omega`/…, merge
   duplicate lemmas, drop an alias. The Lean kernel accepts or rejects each
   candidate, so the state is always a checked proof.
+- **Generalize (anti-unification).** `have`s whose statements differ only in
+  which binder variables they use (`2*(a*b) ≤ a^2+b^2`, `2*(b*c) ≤ b^2+c^2`)
+  become one lemma over fresh variables, instantiated at each use. This is
+  the move that finds a lemma that isn't literally present in the proof.
 - **Layer by layer.** A lemma whose whole move neighbourhood has been tried
   without improvement freezes. Stable lemmas lock in first and the search
   concentrates on what is still moving.
@@ -78,6 +82,19 @@ Common flags:
 `anneal` writes `OUT.jsonl` next to the output. It has one record per step:
 the move, the outcome (`accepted` / `kernel` / `metropolis` / `invariant`),
 the energy, the theorem list, and freeze events.
+
+## Example 2: a flat proof (`examples/SumSq.lean`)
+
+`ab + bc + ca ≤ a² + b² + c²` with the same argument pasted inline three
+times. The textbook structure is one lemma, `2xy ≤ x² + y²`, used three
+times. Run it against Mathlib:
+
+```bash
+python3 -m annealer probe  examples/SumSq.lean --project ~/dev/anealer_math \
+    --repl ~/dev/repl/.lake/build/bin/repl --config examples/mathlib.toml
+python3 -m annealer anneal examples/SumSq.lean --target sum_sq_ge -o examples/SumSq_annealed.lean \
+    --project ~/dev/anealer_math --repl ~/dev/repl/.lake/build/bin/repl --config examples/mathlib.toml --steps 400
+```
 
 ## The experiment it's built for
 

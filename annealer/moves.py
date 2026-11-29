@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 
 from .proof import Decl, Have, LeanFile, parse_haves, render_proof
-from .syntax import mentions, normalize_ws, reindent, rename
+from .syntax import mentions, normalize_ws, reindent, rename, tokens
 
 
 @dataclass
@@ -246,7 +246,118 @@ def unalias(f: LeanFile, mv: Move):
     return f, touched
 
 
+FRESH_VARS = ["x", "y", "z", "w", "u", "v", "p", "q", "r", "s", "t"]
+
+
+def _var_types(d: Decl) -> dict[str, tuple[str, str]]:
+    """name -> (bracket kind, type text) for the decl's named binders."""
+    out = {}
+    binders, _ = d.binders_and_type()
+    for b in binders:
+        inner = b.text[1:-1]
+        i = inner.find(":")
+        if i < 0 or not b.names:
+            continue
+        for n in b.names:
+            out[n] = (b.kind, inner[i + 1 :].strip())
+    return out
+
+
+def _canonical(typ: str, vars_: dict) -> tuple[str, list[str]] | None:
+    """Replace binder variables by positional placeholders: `2*(a*b)` -> ('2*(#0*#1)', [a, b])."""
+    toks = tokens(typ)
+    order: list[str] = []
+    out = []
+    for t in toks:
+        if t in vars_:
+            if t not in order:
+                order.append(t)
+            out.append(f"#{order.index(t)}")
+        else:
+            out.append(t)
+    return (" ".join(out), order) if order else None
+
+
+def _subst(text: str, mapping: dict[str, str]) -> str:
+    """Simultaneous whole-identifier substitution."""
+    if not mapping:
+        return text
+    pat = re.compile(r"(?<![A-Za-z0-9_'.])(" + "|".join(re.escape(k) for k in sorted(mapping, key=len, reverse=True))
+                     + r")(?![A-Za-z0-9_'])")
+    return pat.sub(lambda m: mapping[m.group(1)], text)
+
+
+def have_groups(d: Decl) -> dict[str, list[int]]:
+    """Top-level haves of d grouped by statement shape modulo binder variables."""
+    lines = d.tactic_lines()
+    if lines is None:
+        return {}
+    vars_ = _var_types(d)
+    groups: dict[str, list[int]] = {}
+    for k, h in enumerate(parse_haves(lines)):
+        if h.binders:
+            continue
+        c = _canonical(h.type, vars_)
+        if c is None:
+            continue
+        # all instances must use variables of the same types, position by position
+        key = c[0] + " || " + " ".join(vars_[v][1] for v in c[1])
+        groups.setdefault(key, []).append(k)
+    return groups
+
+
+def generalize(f: LeanFile, mv: Move):
+    """Anti-unify a group of `have`s that differ only by which binder variables they use.
+
+    The first instance's statement and proof, with its variables renamed to
+    fresh ones, become a new top-level lemma; every instance in the group is
+    replaced by `have h := @lemma a b`. With a group of one this is "extract,
+    closing over the variables the statement mentions". The proof may also
+    use hypotheses or other locals; then the kernel rejects it, and that's fine.
+    """
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    haves = parse_haves(lines)
+    idx = mv.args["haves"]
+    if any(k >= len(haves) for k in idx):
+        return None
+    vars_ = _var_types(d)
+    first = haves[idx[0]]
+    c0 = _canonical(first.type, vars_)
+    if c0 is None:
+        return None
+    shape, order = c0
+    instances = []
+    for k in idx:
+        c = _canonical(haves[k].type, vars_)
+        if c is None or c[0] != shape or len(c[1]) != len(order):
+            return None
+        instances.append((haves[k], c[1]))
+    used = set(tokens(first.type + " " + first.proof))
+    fresh = [v for v in FRESH_VARS if v not in used and v not in vars_][: len(order)]
+    if len(fresh) < len(order):
+        return None
+    mapping = dict(zip(order, fresh))
+    binders = " ".join(f"{'(' if vars_[v][0] != '{' else '{'}{mapping[v]} : {vars_[v][1]}{')' if vars_[v][0] != '{' else '}'}"
+                       for v in order)
+    name = f.fresh_name(mv.args.get("name") or f"{d.name}_{first.name}")
+    sig = f" {binders} : {_subst(first.type, mapping)} "
+    body = render_proof(_subst(first.proof, mapping), 2)
+    new_decl = Decl("", "theorem", name, sig, body)
+    # replace instances bottom-up so line indexes stay valid
+    new_lines = list(lines)
+    for h, vs in sorted(instances, key=lambda x: -x[0].start):
+        lhs = "have" if h.anonymous else f"have {h.name}"
+        new_lines[h.start : h.end] = [" " * h.indent + f"{lhs} := @{name} " + " ".join(vs)]
+    d.set_tactic_lines(new_lines)
+    f.chunks.insert(f.index(d.name), new_decl)
+    return f, {d.name, name}
+
+
 APPLY = {
+    "generalize": generalize,
     "unalias": unalias,
     "extract_have": extract_have,
     "inline_decl": inline_decl,
@@ -291,6 +402,8 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
                 if not is_automated(h.proof, tactics):
                     for t in tactics:
                         moves.append(Move("automate_have", d.name, {"have": k, "tactic": t}))
+            for _key, idx in have_groups(d).items():
+                moves.append(Move("generalize", d.name, {"haves": idx}))
             for k, _al in enumerate(_aliases(lines)):
                 moves.append(Move("unalias", d.name, {"alias": k}))
     keys: dict[str, str] = {}

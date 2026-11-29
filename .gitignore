@@ -6,3 +6,4 @@ examples/Rev_scrambled.lean
 examples/Rev_annealed.lean
 examples/*.jsonl
 *.cache.json
+examples/*_annealed.lean

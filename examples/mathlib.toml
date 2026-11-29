@@ -1,7 +1,7 @@
 # Config for running against a Mathlib project:
 #   annealer anneal Foo.lean --target main_thm --project ~/my-mathlib-proj --config examples/mathlib.toml -o out.lean
 
-tactics = ["rfl", "decide", "omega", "simp", "norm_num", "linarith", "positivity", "simp_all", "aesop"]
+tactics = ["rfl", "decide", "omega", "norm_num", "ring", "linarith", "positivity", "simp", "nlinarith", "simp_all", "aesop"]
 
 steps = 1500
 t_start = 8.0
@@ -16,3 +16,5 @@ w_nesting = 4.0
 aesop = 8.0
 simp_all = 4.0
 linarith = 2.0
+ring = 1.5
+nlinarith = 4.0
