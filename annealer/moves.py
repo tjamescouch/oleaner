@@ -15,7 +15,8 @@ import re
 from dataclasses import dataclass, field
 
 from .proof import Decl, Have, LeanFile, parse_haves, render_proof
-from .syntax import mentions, normalize_ws, reindent, rename, tokens
+from .normal import shape
+from .syntax import mentions, normalize_ws, reindent, rename, split_forall, tokens
 
 
 @dataclass
@@ -247,25 +248,84 @@ def unalias(f: LeanFile, mv: Move):
 
 
 FRESH_VARS = ["x", "y", "z", "w", "u", "v", "p", "q", "r", "s", "t"]
+AC_SIMP = "simpa only [mul_comm, mul_assoc, mul_left_comm, add_comm, add_assoc, add_left_comm] using"
+INTRO_RE = re.compile(r"^\s*intro\s+(.+?)\s*$")
 
 
 def _var_types(d: Decl) -> dict[str, tuple[str, str]]:
-    """name -> (bracket kind, type text) for the decl's named binders."""
-    out = {}
-    binders, _ = d.binders_and_type()
+    """Variables in scope at the top of d's proof: name -> (bracket kind, type).
+
+    Theorem binders whose type mentions no other binder are variables (binders
+    like `(ha : 0 ≤ a)` are hypotheses, see `_hyps`). If the statement is
+    `∀ a b : T, ...` and the proof starts with `intro`, the intro'd names count too.
+    """
+    out: dict[str, tuple[str, str]] = {}
+    binders, typ = d.binders_and_type()
     for b in binders:
         inner = b.text[1:-1]
         i = inner.find(":")
         if i < 0 or not b.names:
             continue
+        t = inner[i + 1 :].strip()
+        if any(mentions(t, n) for n in out):
+            continue
         for n in b.names:
-            out[n] = (b.kind, inner[i + 1 :].strip())
+            out[n] = (b.kind, t)
+    lines = d.tactic_lines()
+    if lines:
+        m = INTRO_RE.match(lines[0])
+        if m:
+            names = m.group(1).split()
+            bound = _forall_names(typ)
+            for n, (_orig, t) in zip(names, bound):
+                if not any(mentions(t, v) for v in out):
+                    out[n] = ("(", t)
+    return out
+
+
+def _forall_names(typ: str) -> list[tuple[str, str]]:
+    """`∀ a b : ℝ, P` or `∀ (a : ℝ) (b : ℝ), P` -> [(a, ℝ), (b, ℝ)]."""
+    typ = typ.strip()
+    m = re.match(r"∀\s+([^,:(\[{]+?)\s*:\s*([^,]+),", typ)
+    if m:
+        return [(n, m.group(2).strip()) for n in m.group(1).split()]
+    sf = split_forall(typ)
+    if sf:
+        out = []
+        for b in sf[0]:
+            inner = b.text[1:-1]
+            i = inner.find(":")
+            if i >= 0:
+                out += [(n, inner[i + 1 :].strip()) for n in b.names]
+        return out
+    return []
+
+
+def _hyps(d: Decl, lines: list[str], before: int, vars_) -> list[tuple[str, str]]:
+    """(name, type) of hypotheses in scope before line `before`: theorem binders
+    that mention variables, plus earlier typed top-level `have`s."""
+    out = []
+    binders, _ = d.binders_and_type()
+    for b in binders:
+        inner = b.text[1:-1]
+        i = inner.find(":")
+        if i < 0:
+            continue
+        t = inner[i + 1 :].strip()
+        if any(mentions(t, v) for v in vars_):
+            out += [(n, t) for n in b.names]
+    for h in parse_haves(lines):
+        if h.start < before and not h.binders:
+            out.append((h.name, h.type))
     return out
 
 
 def _canonical(typ: str, vars_: dict) -> tuple[str, list[str]] | None:
-    """Replace binder variables by positional placeholders: `2*(a*b)` -> ('2*(#0*#1)', [a, b])."""
-    toks = tokens(typ)
+    """Statement shape modulo variable renaming and AC of + and * (see normal.py)."""
+    sh = shape(typ, vars_)
+    if sh is not None:
+        return sh
+    toks = tokens(typ)       # unparseable: fall back to syntactic shape
     order: list[str] = []
     out = []
     for t in toks:
@@ -278,6 +338,19 @@ def _canonical(typ: str, vars_: dict) -> tuple[str, list[str]] | None:
     return (" ".join(out), order) if order else None
 
 
+def _shape_under(typ: str, order: list[str], vars_) -> str | None:
+    """Shape of a hypothesis relative to an instance's variable order."""
+    sh = shape(typ, vars_)
+    if sh is None:
+        return None
+    key, hord = sh
+    if not set(hord) <= set(order):
+        return None
+    # rename hypothesis placeholders to the instance's numbering
+    m = {f"#{i}": f"@{order.index(v)}" for i, v in enumerate(hord)}
+    return re.sub(r"#\d+", lambda x: m[x.group(0)], key)
+
+
 def _subst(text: str, mapping: dict[str, str]) -> str:
     """Simultaneous whole-identifier substitution."""
     if not mapping:
@@ -288,7 +361,7 @@ def _subst(text: str, mapping: dict[str, str]) -> str:
 
 
 def have_groups(d: Decl) -> dict[str, list[int]]:
-    """Top-level haves of d grouped by statement shape modulo binder variables."""
+    """Top-level haves of d grouped by statement shape (modulo variables and AC)."""
     lines = d.tactic_lines()
     if lines is None:
         return {}
@@ -300,20 +373,21 @@ def have_groups(d: Decl) -> dict[str, list[int]]:
         c = _canonical(h.type, vars_)
         if c is None:
             continue
-        # all instances must use variables of the same types, position by position
         key = c[0] + " || " + " ".join(vars_[v][1] for v in c[1])
         groups.setdefault(key, []).append(k)
     return groups
 
 
 def generalize(f: LeanFile, mv: Move):
-    """Anti-unify a group of `have`s that differ only by which binder variables they use.
+    """Anti-unify a group of `have`s that have the same shape up to variables and AC.
 
-    The first instance's statement and proof, with its variables renamed to
-    fresh ones, become a new top-level lemma; every instance in the group is
-    replaced by `have h := @lemma a b`. With a group of one this is "extract,
-    closing over the variables the statement mentions". The proof may also
-    use hypotheses or other locals; then the kernel rejects it, and that's fine.
+    The first instance's statement and proof, renamed to fresh variables,
+    become a lemma. With args["hyps"], hypotheses whose shape is present at
+    every instance (e.g. `0 ≤ #0`, `#0 ≤ #1`) become lemma hypotheses too.
+    Each instance becomes `have h := @lemma a b ha`, or, if its statement is
+    a different arrangement of the same shape, a bridge:
+    `have h : T := by <simpa only [AC lemmas] | linarith [...]> using @lemma ...`.
+    The kernel decides whether any of this is right.
     """
     d = f.get(mv.target)
     lines = d.tactic_lines() if d else None
@@ -324,33 +398,68 @@ def generalize(f: LeanFile, mv: Move):
     if any(k >= len(haves) for k in idx):
         return None
     vars_ = _var_types(d)
-    first = haves[idx[0]]
-    c0 = _canonical(first.type, vars_)
-    if c0 is None:
-        return None
-    shape, order = c0
-    instances = []
+    insts = []
     for k in idx:
         c = _canonical(haves[k].type, vars_)
-        if c is None or c[0] != shape or len(c[1]) != len(order):
+        if c is None:
             return None
-        instances.append((haves[k], c[1]))
-    used = set(tokens(first.type + " " + first.proof))
-    fresh = [v for v in FRESH_VARS if v not in used and v not in vars_][: len(order)]
-    if len(fresh) < len(order):
+        insts.append((haves[k], c[0], c[1]))
+    if any(sh != insts[0][1] or len(o) != len(insts[0][2]) for _h, sh, o in insts):
         return None
-    mapping = dict(zip(order, fresh))
-    binders = " ".join(f"{'(' if vars_[v][0] != '{' else '{'}{mapping[v]} : {vars_[v][1]}{')' if vars_[v][0] != '{' else '}'}"
-                       for v in order)
-    name = f.fresh_name(mv.args.get("name") or f"{d.name}_{first.name}")
-    sig = f" {binders} : {_subst(first.type, mapping)} "
-    body = render_proof(_subst(first.proof, mapping), 2)
+    first, _, order0 = insts[0]
+
+    # hypotheses common (by shape) to every instance
+    hyp_shapes: list[str] = []
+    per_inst: list[dict[str, tuple[str, str]]] = []
+    if mv.args.get("hyps"):
+        for h, _sh, order in insts:
+            m: dict[str, tuple[str, str]] = {}
+            for name, t in _hyps(d, lines, h.start, vars_):
+                s_ = _shape_under(t, order, vars_)
+                if s_ is not None and s_ not in m:
+                    m[s_] = (name, t)
+            per_inst.append(m)
+        common = set(per_inst[0])
+        for m in per_inst[1:]:
+            common &= set(m)
+        hyp_shapes = sorted(common)
+        if not hyp_shapes:
+            return None
+
+    used = set(tokens(first.type + " " + first.proof))
+    fresh = [v for v in FRESH_VARS if v not in used and v not in vars_][: len(order0)]
+    if len(fresh) < len(order0):
+        return None
+    vmap = dict(zip(order0, fresh))
+    hnames = [f"hyp{i + 1}" for i in range(len(hyp_shapes))]
+    hmap = {per_inst[0][s_][0]: hn for s_, hn in zip(hyp_shapes, hnames)} if hyp_shapes else {}
+
+    def br(kind, inner):
+        return ("{", "}") if kind == "{" else ("(", ")")
+    binders = " ".join(f"{br(vars_[v][0], 0)[0]}{vmap[v]} : {vars_[v][1]}{br(vars_[v][0], 0)[1]}" for v in order0)
+    for s_, hn in zip(hyp_shapes, hnames):
+        binders += f" ({hn} : {_subst(per_inst[0][s_][1], vmap)})"
+    base = first.name if first.name.startswith(d.name + "_") else f"{d.name}_{first.name}"
+    name = f.fresh_name(mv.args.get("name") or base)
+    lemma_type = _subst(first.type, vmap)
+    sig = f" {binders} : {lemma_type} "
+    body = render_proof(_subst(first.proof, {**vmap, **hmap}), 2)
     new_decl = Decl("", "theorem", name, sig, body)
-    # replace instances bottom-up so line indexes stay valid
+
     new_lines = list(lines)
-    for h, vs in sorted(instances, key=lambda x: -x[0].start):
+    bridge = mv.args.get("bridge", "simpa")
+    for j, (h, _sh, order) in sorted(enumerate(insts), key=lambda x: -x[1][0].start):
+        args = list(order) + ([per_inst[j][s_][0] for s_ in hyp_shapes] if hyp_shapes else [])
+        call = f"@{name} " + " ".join(args)
+        inst_type = _subst(lemma_type, dict(zip(fresh, order)))
         lhs = "have" if h.anonymous else f"have {h.name}"
-        new_lines[h.start : h.end] = [" " * h.indent + f"{lhs} := @{name} " + " ".join(vs)]
+        pad = " " * h.indent
+        if normalize_ws(inst_type) == normalize_ws(h.type):
+            new_lines[h.start : h.end] = [f"{pad}{lhs} := {call}"]
+        elif bridge == "simpa":
+            new_lines[h.start : h.end] = [f"{pad}{lhs} : {h.type} := by {AC_SIMP} {call}"]
+        else:
+            new_lines[h.start : h.end] = [f"{pad}{lhs} : {h.type} := by linarith [{call}]"]
     d.set_tactic_lines(new_lines)
     f.chunks.insert(f.index(d.name), new_decl)
     return f, {d.name, name}
@@ -416,7 +525,9 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
                     for t in tactics:
                         moves.append(Move("automate_have", d.name, {"have": k, "tactic": t}))
             for _key, idx in have_groups(d).items():
-                moves.append(Move("generalize", d.name, {"haves": idx}))
+                for hyps in (False, True):
+                    for bridge in ("simpa", "linarith"):
+                        moves.append(Move("generalize", d.name, {"haves": idx, "hyps": hyps, "bridge": bridge}))
             for k, _al in enumerate(_aliases(lines)):
                 moves.append(Move("unalias", d.name, {"alias": k}))
     keys: dict[str, str] = {}

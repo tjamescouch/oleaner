@@ -18,6 +18,15 @@ The search works like solving a Rubik's cube:
   which binder variables they use (`2*(a*b) ≤ a^2+b^2`, `2*(b*c) ≤ b^2+c^2`)
   become one lemma over fresh variables, instantiated at each use. This is
   the move that finds a lemma that isn't literally present in the proof.
+  Shapes are compared modulo commutativity/associativity of `+` and `*`
+  (`normal.py`); a reordered instance is bridged with
+  `simpa only [mul_comm, add_comm, ...] using` or `linarith [...]`.
+  Variables can be theorem binders or `intro`'d; hypotheses present (by
+  shape) at every instance can be abstracted as lemma hypotheses.
+- **Restart and polish.** When moves run out early, the search jumps back to
+  the best state found. At the end, a zero-temperature descent from the best
+  state applies any remaining strict improvements, so cheap cleanups aren't
+  lost to a Metropolis detour.
 - **Layer by layer.** A lemma whose whole move neighbourhood has been tried
   without improvement freezes. Stable lemmas lock in first and the search
   concentrates on what is still moving.

@@ -278,7 +278,8 @@ def test_generalize_finds_shared_lemma():
 def test_generalize_rejects_mismatched_shapes():
     f = LeanFile.parse(SUMSQ)
     assert Move("generalize", "sum_sq_ge", {"haves": [0, 5]}).apply(f) is None
-    src = SUMSQ.replace("have h3 : 2 * (c * a) ≤ c ^ 2 + a ^ 2", "have h3 : 2 * (c * a) ≤ a ^ 2 + c ^ 2")
+    # a genuinely different shape (not just a reordering) must not join the group
+    src = SUMSQ.replace("have h3 : 2 * (c * a) ≤ c ^ 2 + a ^ 2", "have h3 : 2 * (c * a) ≤ c ^ 2 + a ^ 3")
     from annealer.moves import have_groups
     assert sorted(map(len, have_groups(LeanFile.parse(src).get("sum_sq_ge")).values())) == [1, 2]
 
@@ -290,3 +291,55 @@ def test_delete_dead_decl():
     g, _ = Move("delete_decl", "dead", {"protected": "rev_rev"}).apply(LeanFile.parse(src))
     assert "dead" not in g.names()
     assert Move("delete_decl", "rev_rev", {"protected": "rev_rev"}).apply(f) is None
+
+
+STRESS = ROOT / "examples" / "stress"
+
+
+def test_ac_matching_groups_commuted_instances():
+    from annealer.moves import have_groups
+    f = LeanFile.parse((STRESS / "L1_commuted.lean").read_text())
+    assert list(have_groups(f.get("L1")).values()) == [[0, 1, 2]]
+    g, _ = Move("generalize", "L1", {"haves": [0, 1, 2], "bridge": "simpa"}).apply(f)
+    r = g.render()
+    assert "have h1 := @L1_h1 a b" in r
+    assert "have h3 : c * a * 2 ≤ c ^ 2 + a ^ 2 := by simpa only" in r and "using @L1_h1 c a" in r
+    g2, _ = Move("generalize", "L1", {"haves": [0, 1, 2], "bridge": "linarith"}).apply(f)
+    assert "by linarith [@L1_h1 b c]" in g2.render()
+
+
+def test_intro_variables_are_generalizable():
+    from annealer.moves import have_groups
+    f = LeanFile.parse((STRESS / "L3_intro_vars.lean").read_text())
+    assert list(have_groups(f.get("L3")).values()) == [[0, 1, 2]]
+    g, _ = Move("generalize", "L3", {"haves": [0, 1, 2]}).apply(f)
+    assert "theorem L3_h1 (x : ℝ) (y : ℝ)" in g.render()
+
+
+def test_hypothesis_abstraction():
+    f = LeanFile.parse((STRESS / "L4_hypotheses.lean").read_text())
+    g, _ = Move("generalize", "L4", {"haves": [1, 2], "hyps": True}).apply(f)
+    r = g.render()
+    assert "theorem L4_h1 (x : ℝ) (y : ℝ) (hyp1 : 0 ≤ x) (hyp2 : x ≤ y) : x * x ≤ y * y" in r
+    assert "have h1 := @L4_h1 a b ha hab" in r and "have h2 := @L4_h1 b c hb hbc" in r
+
+
+def test_compound_terms_stay_separate():
+    from annealer.moves import have_groups
+    f = LeanFile.parse((STRESS / "L5_compound_terms.lean").read_text())
+    assert sorted(map(len, have_groups(f.get("L5")).values())) == [1, 1]
+
+
+def test_polish_applies_cleanup_to_best():
+    import re
+    def ok(src):   # positivity closes `0 ≤ _`; no other bare automation works
+        for m in re.finditer(r":= by (\w+)\s*$", src, re.M):
+            line = src[: m.start()].rsplit("\n", 1)[-1]
+            if not (m.group(1) == "positivity" and ": 0 ≤" in line):
+                return False
+        return "have hsq" in src and all(f"have h{i}" in src for i in (1, 2, 3))
+    f = LeanFile.parse(SUMSQ)
+    g, _ = Move("generalize", "sum_sq_ge", {"haves": [0, 1, 2]}).apply(f)
+    a = Annealer(g, "sum_sq_ge", MockChecker(ok), Config(steps=0, tactics=["positivity", "simp"]))
+    a.polish()
+    assert "by positivity" in a.best.render() and a.best_E < energy(g, Config()).total

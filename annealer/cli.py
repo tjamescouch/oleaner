@@ -104,6 +104,7 @@ def cmd_anneal(args):
               f"kernel={a.checker.calls} (+{a.checker.hits} cached)")
 
     best = a.run(progress)
+    checker.close()
     Path(args.out).write_text(best.render())
     s = a.stats
     print(f"done. best E={a.best_E:.1f}  accepted={s.accepted} kernel_rejects={s.kernel_rejects} "

@@ -94,6 +94,7 @@ class Annealer:
         self.E = energy(start, cfg).total
         self.best, self.best_E = start, self.E
         self.history: list[dict] = []
+        self.restarts = 0
 
     # -------------------------------------------------------------------
     def temperature(self, step: int) -> float:
@@ -185,22 +186,70 @@ class Annealer:
             self._emit({**rec, "outcome": "metropolis", "dE": round(dE, 2)})
         return True
 
+    def _restart_from_best(self, i: int) -> bool:
+        """Out of moves early: jump back to the best state, unfreeze, keep going."""
+        if self.restarts >= self.cfg.max_restarts or self.best is self.state:
+            return False
+        self.restarts += 1
+        self.state, self.E = self.best, self.best_E
+        self.tried.clear()
+        self.frozen.clear()
+        self.attempts.clear()
+        self._emit({"event": "restart_from_best", "step": i, "E": round(self.E, 2)})
+        return True
+
+    def polish(self) -> None:
+        """Zero-temperature descent from the best state: take any strictly improving
+        move until a full pass over all moves (frozen decls included) finds none.
+        Guarantees cheap cleanups get applied to what we actually return."""
+        state, E = self.best, self.best_E
+        calls = 0
+        improved = True
+        while improved and calls < self.cfg.polish_budget:
+            improved = False
+            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target)
+            self.rng.shuffle(moves)
+            for mv in moves:
+                if calls >= self.cfg.polish_budget:
+                    break
+                res = mv.apply(state)
+                if res is None:
+                    continue
+                cand, _ = res
+                E2 = energy(cand, self.cfg).total
+                if E2 >= E - 1e-9:
+                    continue          # only strict improvements; skip the kernel call
+                if check_invariants(self.orig, cand, self.target, self.cfg):
+                    continue
+                calls += 1
+                if self.checker.check(cand.render()).ok:
+                    self._emit({"event": "polish", "move": mv.describe(), "dE": round(E2 - E, 2), "E": round(E2, 2)})
+                    state, E = cand, E2
+                    improved = True
+                    break
+        self.best, self.best_E = state, E
+
     def run(self, progress=None) -> LeanFile:
         t0 = time.time()
         for i in range(self.cfg.steps):
             if not self.step(i):
+                if self._restart_from_best(i):
+                    continue
                 self._emit({"event": "exhausted", "step": i})
                 break
             if progress and i % 10 == 0:
                 progress(i, self)
             live = {d.name for d in self.state.decls()} - self.frozen
             if not live:
+                if self._restart_from_best(i):
+                    continue
                 self._emit({"event": "all_frozen", "step": i})
                 break
+        self.polish()
         self._emit({"event": "done", "seconds": round(time.time() - t0, 1),
                     "best_E": round(self.best_E, 2), "stats": self.stats.__dict__,
                     "kernel_calls": self.checker.calls, "cache_hits": self.checker.hits})
-        self.checker.close()
+        self.checker.cache.save()   # caller owns the checker (may reuse it)
         if self._log:
             self._log.close()
         return self.best
