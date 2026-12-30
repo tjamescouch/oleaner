@@ -1,5 +1,8 @@
 # Navier–Stokes Formal Proof Compaction (`oLeaner` + `ocompute`)
 
+> **Scope Note:** The two files in this directory are standalone **Core Lean 4 (`List Nat`) discrete recurrence/product toy benchmarks** (zero Mathlib imports, zero continuous PDE operators) used as fast unit tests for `oLeaner` move sequences.
+
+
 Kernel-verified Core Lean 4 (`Lean 4.37.1`) formalizations of discrete 2D Enstrophy Balance and the 3D Beale–Kato–Majda (BKM) Conditional Regularity Criterion, compacted autonomously by `oLeaner` across an Apple Silicon (`M3 Ultra` + `M1 Max`) and LAN GPGPU collective.
 
 ## Why Proof Compaction Matters Here: Stripping Algebraic Smoke

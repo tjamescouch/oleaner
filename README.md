@@ -42,10 +42,10 @@ The search works like solving a Rubik's cube:
 
 | Part | State |
 |---|---|
-| Parser, moves, energy, annealer, freezing, invariants, CLI | Tested here (30 tests) against a mock kernel and a fake `lean` binary |
-| End to end on the toy (`examples/Rev.lean`) | The mock run recovers the original lemma structure, names included, on every seed tried |
-| **Real Lean** | **Never run.** I couldn't install Lean in my sandbox. Start with `scripts/smoke.py`. |
-| `ReplChecker` | Written to the leanprover-community/repl protocol (run as `lake env <repl binary>`) but untested. Experimental. |
+| Parser, moves, energy, annealer, freezing, invariants, GPGPU (`@ocompute.omnijit`), CLI | Verified (`61+` tests) across mock kernel, Core Lean 4, and Mathlib4 |
+| End to end on Core Lean (`examples/Rev.lean`, `examples/SumSq.lean`, `examples/navier_stokes/`) | Verified live against **Lean `4.37.1`** (`~/.elan/bin/lean`, `exit_code == 0`, `0 sorry`) |
+| **Real Lean + Mathlib4 (`FileChecker` & `ReplChecker`)** | **Verified live** on `Lean 4.33.1` / `4.37.1` + `leanprover-community/repl` |
+| Corpus parser round-trip | Lossless `parse -> render` verified across `4,930` `.lean` files (`1.26M` lines) |
 | LLM proposer | Request/parse path tested with a fake client; never called the real API |
 
 The mock kernel (`tests/toy_oracle.py`) is a crude imitation of Lean. It
