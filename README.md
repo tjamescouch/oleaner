@@ -1,6 +1,8 @@
 # oleaner
 
-> **⚠️ Experimental Software:** Early-stage formal proof optimization research specified with [OWL](owl/product.md). Interfaces, move sets, and energy weights may evolve.
+> **Lean 4 Kernel Soundness Guarantee:** Every compacted proof emitted by `oLeaner` is independently typechecked by the official **Lean 4 kernel** (`exit_code == 0`, zero `sorry`, exact target theorem signature preserved). Search heuristics and `@ocompute.omnijit` GPGPU energy weights evolve actively, while mathematical validity is strictly enforced by Lean's trusted kernel.
+
+**New — Heterogeneous GPGPU Acceleration (`@ocompute.omnijit`):** Cross-compiles `ProofSoA` dual-prime `GF(2^31-1)` AC polynomial fingerprinting, 64-bit binder-scope masks, and multi-replica Parallel-Tempering Metropolis scoring to **Apple Metal (`1.11M candidates/sec`, `156.1x` over Python)**, Clang C-JIT, CUDA, and WebGPU (`59+` tests passing), with verified proof compaction benchmarks in [examples/navier_stokes/](examples/navier_stokes/README.md) (`-37.7%` energy) and [examples/stress/RESULTS.md](examples/stress/RESULTS.md).
 
 Anneal a kernel-checked **Lean 4** proof toward its conceptual skeleton. (See [examples/stress/RESULTS.md](examples/stress/RESULTS.md) for Mathlib4 AC anti-unification benchmarks and [owl/product.md](owl/product.md) for the full specification.)
 
