@@ -1,16 +1,20 @@
-# Raw Lean 4 & Mathlib4 Kernel Verification Receipts
+# Lean 4 and Mathlib4 check outputs
 
-Unedited compiler outputs, `#print axioms` audits, word-for-word theorem-statement equivalence witnesses (`example <verbatim_original_statement> := <compacted_theorem>`), and reproduction commands.
+Lean outputs, `#print axioms` results, statement witnesses (`example <original statement> := <compacted theorem>`), and reproduction commands.
+
+**Last rerun: 2026-12-30.** `verification/reproduce_receipts.sh` was run with Lean 4.37.1, and `SupBoundReal_abi_witness.lean` was run with `lake env lean` in a checkout of `tristanbuckmaster/navier-stokes` at the commit below. The outputs quoted in sections 2 and 3 matched.
+
+What these receipts show: the listed files are accepted by Lean, and the listed theorems have the stated signatures and axioms. What they do not show: how the compacted files were produced, or that the compaction is useful.
 
 ---
 
 ## 1. Exact Compiler & Library Versions
 
-- **Standalone Core Lean 4 Compiler (Discrete Unit-Test Shards from `d8c2d1a`):**
+- **Core Lean 4 (toy `List Nat` files from `d8c2d1a`):**
   ```text
   Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
   ```
-- **Upstream Mathlib4 Compiler (`tristanbuckmaster/navier-stokes` @ `ad53419de079eb8f95f60313473374624a348546`):**
+- **Lean used for the Mathlib file (`tristanbuckmaster/navier-stokes` @ `ad53419de079eb8f95f60313473374624a348546`):**
   - `lean-toolchain`: `leanprover/lean4:v4.33.1`
   - `lake-manifest.json` Mathlib4 commit: `0df444a360eaa60ab8c11dca51a86af692955474`
   ```text
@@ -19,19 +23,25 @@ Unedited compiler outputs, `#print axioms` audits, word-for-word theorem-stateme
 
 ---
 
-## 2. Discrete Core-Lean Unit Tests (`commit d8c2d1a`)
+## 2. Toy Core Lean files (`commit d8c2d1a`)
 
-> **Honest Scope & Caveat:** `examples/navier_stokes/NavierStokes3D_BKM_annealed.lean` (`48 -> 36` lines, energy `305.0 -> 190.0`, `-37.7%`) and `examples/navier_stokes/NavierStokes2D_Enstrophy_annealed.lean` (`energy 264.0 -> 228.0`, `-13.6%`) are standalone Core Lean 4 `List Nat` discrete recurrence unit tests (`0` Mathlib imports, `0` continuous PDEs). In `NavierStokes3D_BKM_annealed.lean`, most of the `-37.7%` energy drop comes from pruning three unreferenced helper lemmas present in `NavierStokes3D_BKM_bloated.lean` (`bkmFactor_nil`, `bkmFactor_pos`, `mul_assoc_bridge`) and hoisting `bkm_monotone_init`.
+> **Scope.** The files in `examples/navier_stokes/` are Core Lean 4 files about sums and products of `List Nat`. They prove nothing about Navier-Stokes or Beale-Kato-Majda. The names are labels only.
+>
+> **Energy, measured with `python -m annealer score` at this commit:** `NavierStokes3D_BKM_bloated.lean` 309.0 (48 lines) to `NavierStokes3D_BKM_annealed.lean` 192.0 (36 lines). `NavierStokes2D_Enstrophy.lean` 260.0 to `NavierStokes2D_Enstrophy_annealed.lean` 230.0.
+>
+> **Deletion baseline.** Deleting the unused lemmas by hand and changing nothing else gives the same scores: 192.0 for 3D (`bkmFactor_nil`, `bkmFactor_pos`, `mul_assoc_bridge`) and 230.0 for 2D (`enstrophy_nil`, `enstrophy_singleton`). So the energy drop in both files is fully explained by removing lemmas nothing uses. Details are in [examples/navier_stokes/README.md](../examples/navier_stokes/README.md).
+>
+> Earlier text here gave 305.0 to 190.0 and 264.0 to 228.0. The code at `d8c2d1a` gives 305.0 to 190.0 and 258.0 to 228.0. The 264.0 figure is not reproduced.
 
-### 2.1 3D Discrete Recurrence Witness (`verification/witness_bkm_3d.lean`)
+### 2.1 3D toy file witness (`verification/witness_bkm_3d.lean`)
 
-Exact word-for-word original theorem signature in both `NavierStokes3D_BKM_bloated.lean` and `NavierStokes3D_BKM_annealed.lean` (byte-identical):
+Target theorem signature, the same text in `NavierStokes3D_BKM_bloated.lean` and `NavierStokes3D_BKM_annealed.lean`:
 ```lean
 theorem navier_stokes_3d_bkm_no_blowup (omega0 cap : Nat) (h0 : omega0 ≤ cap) (peakVorticityLog : List Nat) :
     evolveBkmUpper omega0 peakVorticityLog ≤ bkmFactor peakVorticityLog * cap
 ```
 
-Appended kernel witness checked via `lean verification/witness_bkm_3d.lean`:
+Witness appended to the annealed file and checked with `lean verification/witness_bkm_3d.lean`:
 ```lean
 example (initOmega : Nat) : ∀ (ws : List Nat),
     evolveBkmUpper initOmega ws = bkmFactor ws * initOmega :=
@@ -45,15 +55,15 @@ example (omega0 cap : Nat) (h0 : omega0 ≤ cap) (peakVorticityLog : List Nat) :
 #print axioms navier_stokes_3d_bkm_no_blowup
 ```
 
-**Raw Unedited `lean` Output (`exit_code = 0`, `stderr = ""`, `0` `sorry` warnings):**
+**`lean` output (exit code 0, no `sorry` warning; same output on the 2026-12-30 rerun):**
 ```text
 'evolveBkm_factorization' depends on axioms: [propext]
 'navier_stokes_3d_bkm_no_blowup' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-### 2.2 2D Discrete Enstrophy Witness (`verification/witness_enstrophy_2d.lean`)
+### 2.2 2D toy file witness (`verification/witness_enstrophy_2d.lean`)
 
-**Raw Unedited `lean` Output (`exit_code = 0`, `stderr = ""`, `0` `sorry` warnings):**
+**`lean` output (exit code 0, no `sorry` warning; same output on the 2026-12-30 rerun):**
 ```text
 'poincare_spectral_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'advectSwap_enstrophy' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -62,12 +72,23 @@ example (omega0 cap : Nat) (h0 : omega0 ≤ cap) (peakVorticityLog : List Nat) :
 
 ---
 
-## 3. Real Upstream Mathlib4 Module (`Breakdown/Cert/SupBoundReal.lean`)
+## 3. One upstream Mathlib4 file (`Breakdown/Cert/SupBoundReal.lean`)
 
-Produced automatically by `oLeaner` on `tristanbuckmaster/navier-stokes` (`ad53419de079eb8f95f60313473374624a348546`, `Lean 4.33.1`, Mathlib `0df444a360eaa60ab8c11dca51a86af692955474`) under strict public-ABI preservation (`protect_public=True`: all three public theorems `Breakdown.le_half_weighted`, `Breakdown.sq_le_of_forall_scale`, and `Breakdown.sqrt_radial_weight` preserved with byte-identical signatures).
+Input: `Breakdown/Cert/SupBoundReal.lean` from `tristanbuckmaster/navier-stokes` (`ad53419de079eb8f95f60313473374624a348546`, Lean 4.33.1, Mathlib `0df444a360eaa60ab8c11dca51a86af692955474`). Output: `verification/SupBoundReal_abi_compacted.lean`.
 
-- **Metrics (`protect_public=True`):** `115 -> 111` lines (`-3.48%`), energy `1411.0 -> 1373.0` (`-2.69%`), tokens `1350 -> 1320` (`-2.22%`), via GPU-prescreened `automate_have(..., nlinarith)`, `automate_have(..., positivity)`, `extract_have`, and `delete_have`.
-  *(Note: Running single-target `--target sq_le_of_forall_scale` without `protect_public=True` shrinks the file `115 -> 91` lines / `-23.4%` energy by dropping the two sibling public theorems not referenced inside the same file; for internal library modules, `protect_public=True` is the strict metric.)*
+**Checked on 2026-12-30:**
+
+- Reversing `SupBoundReal_abi.diff` on the compacted file gives the upstream file at that commit exactly.
+- `lake env lean verification/SupBoundReal_abi_witness.lean` exits 0 under Lean 4.33.1 with the output quoted in 3.2.
+- `115 -> 111` lines (`-3.48%`), energy `1411.0 -> 1373.0` (`-2.69%`, default config), tokens `1350 -> 1320` (`-2.22%`).
+- The three public theorems `Breakdown.le_half_weighted`, `Breakdown.sq_le_of_forall_scale` and `Breakdown.sqrt_radial_weight` keep their signatures.
+
+**Caveats:**
+
+- **The output adds a new public theorem, `Breakdown.hpi : 0 < π`.** It was lifted out of two proofs. It is not in the upstream file, so the public interface of the module is not unchanged: there is one more exported name, and it could clash with a name elsewhere in the project. `protect_public` keeps existing public theorems but does not stop new ones from being added. Whether the rest of the upstream project still builds with the compacted file in place was not tested.
+- **The run is not recorded.** The `protect_public` option is in the published code (`annealer/config.py`, `annealer/anneal.py`, `annealer/moves.py`) and can be set in a config file. But the command, seed, step count and config that produced this output are not in the repository, and neither is a run log. Earlier text said the moves were "GPU-prescreened". There is no log showing that. Treat the output as not reproducible from the repository until a recorded run regenerates it.
+- **The change is small.** Four lines out of 115. Three of the four edits replace an explicit proof with a call to `positivity` or `nlinarith`, which makes the proof shorter but leans more on automation.
+- Earlier text also said that a run without `protect_public` shrinks the file to 91 lines by dropping the two sibling public theorems. That output is not in the repository and was not rerun.
 
 ### 3.1 Unified Diff (`verification/SupBoundReal_abi.diff`)
 ```diff
@@ -117,7 +138,7 @@ Produced automatically by `oLeaner` on `tristanbuckmaster/navier-stokes` (`ad534
      ring
 ```
 
-### 3.2 Appended Mathlib4 Witness & `#print axioms` (`verification/SupBoundReal_abi_witness.lean`)
+### 3.2 Mathlib4 witness and `#print axioms` (`verification/SupBoundReal_abi_witness.lean`)
 ```lean
 example {y w t : ℝ} (_hy : 0 ≤ y) (hw : 0 < w) (ht : 0 < t) :
     y ≤ (t * (w * y ^ 2) + (t * w)⁻¹) / 2 :=
@@ -137,7 +158,7 @@ example (l : ℝ) (hl : 0 < l) :
 #print axioms Breakdown.sqrt_radial_weight
 ```
 
-**Raw Unedited `lake env lean` Output (`exit_code = 0`, `stderr = ""`, `0` `sorry` warnings):**
+**`lake env lean` output (exit code 0, no `sorry` warning; same output on the 2026-12-30 rerun):**
 ```text
 'Breakdown.le_half_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Breakdown.sq_le_of_forall_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -146,11 +167,14 @@ example (l : ℝ) (hl : 0 < l) :
 
 ---
 
-## 4. Domain-Agnostic `oLeaner` Methodology Summary (For Abstract Drafting)
+## 4. Method summary
 
-1. **Lossless Concrete-Syntax & Tactic-Tree AST (`annealer/proof.py`):** Parses Lean 4 modules while guaranteeing byte-exact round-tripping (`LeanFile.parse(src).render() == src`, verified `100.00%` lossless across `4,930` Mathlib4 files / `1,257,392` lines).
-2. **Minimum-Description-Length Energy (`annealer/energy.py`):** $E(P) = w_{\text{tok}} N_{\text{tok}}(P) + w_{\text{auto}} N_{\text{auto}}(P) + w_{\text{nest}} \sum_i d_i^2$, balancing token count, opaque automation penalties, and quadratic `have`-nesting depth subject to hard export-signature invariants (`check_invariants`).
-3. **Move Set (`annealer/moves.py`, `annealer/normal.py`):** `automate_have` / `collapse_tactic` (`omega`, `linarith`, `nlinarith`, `positivity`, `simp_all`, `ring`, `rfl`), `lift_have` / `extract_have`, modulo-AC anti-unification (`extract_lemma`), `inline_lemma`, and `delete_have` / `delete_decl` (respecting `protect_public=True`).
-4. **Two-Stage GPGPU + Persistent Lean 4 Kernel Architecture (`annealer/gpgpu.py`, `annealer/repl.py`):**
-   - **Stage 1 (`@ocompute.omnijit` Metal / CUDA / C-JIT Pre-Filter):** Evaluates $GF(2^{61}-1)$ AC multiset polynomial fingerprints, binder-scope legality masks, and parallel-tempering Metropolis $\Delta E$ criteria at `1.11M` candidates/sec on GPU before invoking Lean.
-   - **Stage 2 (Persistent Lean 4 REPL Kernel Pool):** Surviving mutations are checked by the official Lean 4 kernel (`0 sorry`, `#print axioms` subset verification, and exact export-signature preservation).
+1. **Parser (`annealer/proof.py`).** Splits a Lean 4 file into theorem chunks and verbatim text. `LeanFile.parse(src).render() == src` held for 4,930 of 4,930 `.lean` files (2,271 in `tristanbuckmaster/navier-stokes`, 2,659 in `openai/NavierStokesAndEuler`) when rerun on 2026-12-30 with a short loop over local checkouts. There is no script or log for this in the repository. A round trip shows that no text is lost. It does not show that each theorem was split into signature and proof correctly.
+2. **Energy (`annealer/energy.py`).** `E = w_tokens * tokens + sum of automation surcharges + w_nesting * sum over haves of (depth + 1) + w_decl * theorems`. The nesting term is linear in depth. This is a heuristic score, not a formal description length.
+3. **Moves (`annealer/moves.py`, `annealer/normal.py`).** `automate_have`, `automate_decl`, `extract_have`, `inline_decl`, `generalize` (anti-unification modulo AC of `+` and `*`), `dedup`, `unalias`, `delete_have`, `delete_decl`, and the LLM move `replace_decl`.
+4. **Optional prefilter and parallel checking (`annealer/gpgpu.py`, `annealer/cluster_dispatch.py`).**
+   - **Prefilter.** Scores candidate moves and compares AC fingerprints computed modulo two 31-bit primes (`2147483647` and `2147483629`) before Lean is called. It runs on NumPy, or through `ocompute` on Metal or a C JIT.
+   - **Speed.** One run of `scripts/benchmark_gpgpu.py` on an Apple M3 Ultra on 2026-12-30 (4,096 candidates, 64 replicas) gave about 2.21M candidates/s for the NumPy fallback, 1.27M for Metal, 0.86M for the C JIT and 2.3K for the scalar Python loop. Metal was slower than NumPy. These are single-run timings of the prefilter only, on a batch made by repeating the moves of one small file.
+   - **End to end.** In the same script, on scrambled `examples/Rev.lean`, both paths ended at energy 231.0. The parallel path took 20.5 s with four Lean workers and the sequential path 57.1 s with one. The script does not separate the effect of the prefilter from the effect of four workers.
+   - **Checking.** `ClusterKernelChecker` runs `lean` or `lake env lean` in several worker threads. It is not a persistent REPL pool. The code does not run `#print axioms` itself. The axiom outputs above come from the witness files.
+   - No CUDA run, no run on a second machine and no cluster run is recorded anywhere in the repository.

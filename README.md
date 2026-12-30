@@ -1,15 +1,31 @@
 # oleaner
 
-> **Lean 4 Kernel Soundness Guarantee:** Every compacted proof emitted by `oLeaner` is independently typechecked by the official **Lean 4 kernel** (`exit_code == 0`, zero `sorry`, exact target theorem signature preserved). Search heuristics and `@ocompute.omnijit` GPGPU energy weights evolve actively, while mathematical validity is strictly enforced by Lean's trusted kernel.
+> ## What this is not
+>
+> - **It is not a result about Navier-Stokes, Beale-Kato-Majda, or any open problem.** The files under `examples/navier_stokes/` are toy arithmetic on lists of natural numbers with physics-sounding names. They prove nothing about fluid equations.
+> - **It has not been shown to shorten real proofs in a meaningful way.** On the toy files, the whole energy drop is matched by deleting lemmas that nothing uses. On the one real Mathlib file tried, the change was 4 lines out of 115, and the output added a new public theorem.
+> - **"Energy" is not proof length.** It is this tool's own score. A lower score is not evidence of a better proof.
+> - **It is not shown to be fast.** There are no logs of GPU speedups, multi-machine runs or cluster runs. In the one benchmark that was rerun, the GPU path was slower than plain NumPy.
+> - **It is not a verified tool.** Lean checks each output file. Nothing checks the tool itself, and Lean accepting a file says nothing about whether the change was worth making.
+>
+> What it is: an experimental simulated-annealing loop that rewrites Lean 4 proofs with text-level moves and keeps only candidates Lean accepts. Results so far are small.
 
-**Verified Results & Raw Kernel Receipts:** Autonomous AC anti-unification shared-lemma discovery in [examples/stress/RESULTS.md](examples/stress/RESULTS.md), strict public-ABI Mathlib4 proof compaction and raw `#print axioms` + exact-signature witnesses in [verification/KERNEL_VERIFICATION_RECEIPTS.md](verification/KERNEL_VERIFICATION_RECEIPTS.md) (`Lean 4.37.1` Core & `Lean 4.33.1` Mathlib4, `0 sorry`), and optional `@ocompute.omnijit` Metal / C-JIT candidate pre-filtering (`annealer/gpgpu.py`). *(Note: [examples/navier_stokes/](examples/navier_stokes/README.md) contains small Core-Lean `List Nat` discrete recurrence unit tests, not continuous PDEs.)*
+> **What is checked.** The annealer accepts a candidate only after Lean (`lean`, `lake env lean` or the REPL) accepts the whole file with exit code 0, no errors and no `sorry` warning, and after a text-level check that the target theorem's statement is unchanged and no forbidden token appears. That is a check on each output file. It is not a proof that the tool is correct. With `protect_public` off (the default), other theorems in the file can be changed or deleted.
 
-Anneal a kernel-checked **Lean 4** proof toward its conceptual skeleton. (See [examples/stress/RESULTS.md](examples/stress/RESULTS.md) for Mathlib4 AC anti-unification benchmarks and [owl/product.md](owl/product.md) for the full specification.)
+**What has been run, and what has not.** Details and commands are in [verification/KERNEL_VERIFICATION_RECEIPTS.md](verification/KERNEL_VERIFICATION_RECEIPTS.md).
+
+- Five small Mathlib inputs built around one inequality: [examples/stress/RESULTS.md](examples/stress/RESULTS.md). A shared lemma is found in three of five. Rerun on 2026-12-30 with identical output.
+- One file from a public Mathlib project, 115 lines to 111. The output adds a new public theorem `hpi`, and the run that produced it is not recorded. See the receipts.
+- [examples/navier_stokes/](examples/navier_stokes/README.md) holds toy `List Nat` files. They prove nothing about Navier-Stokes or Beale-Kato-Majda, and their energy drop is fully explained by deleting unused lemmas.
+- The optional GPU prefilter (`annealer/gpgpu.py`) runs, but in the one benchmark rerun it was slower than the plain NumPy fallback. There are no logs of multi-machine or cluster runs.
+
+Simulated annealing over Lean 4 proofs, where every accepted state has been checked by Lean. The aim is to move a proof toward a shorter, more structured form. (See [owl/product.md](owl/product.md) for the design notes. Parts of those notes describe plans, not code.)
 
 The idea: once a proof is fully checked, the remaining question is *why* it
 works. Collapse everything that standard automation can close, extract
-everything that's reused, and see what's left. The steps no tactic can
-discharge are where the idea lives.
+everything that's reused, and see what's left. The working guess is that the
+steps no tactic can discharge are where the idea lives. That guess has only
+been tried on the small examples in this repository.
 
 The search works like solving a Rubik's cube:
 
@@ -40,12 +56,14 @@ The search works like solving a Rubik's cube:
 
 ## Status, honestly
 
-| Part | State |
+| Part | State (as of 2026-12-30) |
 |---|---|
-| Parser, moves, energy, annealer, freezing, invariants, GPGPU (`@ocompute.omnijit`), CLI | Verified (`61+` tests) across mock kernel, Core Lean 4, and Mathlib4 |
-| End to end on Core Lean (`examples/Rev.lean`, `examples/SumSq.lean`, `examples/navier_stokes/`) | Verified live against **Lean `4.37.1`** (`~/.elan/bin/lean`, `exit_code == 0`, `0 sorry`) |
-| **Real Lean + Mathlib4 (`FileChecker` & `ReplChecker`)** | **Verified live** on `Lean 4.33.1` / `4.37.1` + `leanprover-community/repl` |
-| Corpus parser round-trip | Lossless `parse -> render` verified across `4,930` `.lean` files (`1.26M` lines) |
+| Parser, moves, energy, annealer, freezing, invariants, CLI | 68 pytest tests pass. Most run against the mock kernel, not Lean. Two tests call real `lean` and are skipped if it is missing. No test runs Mathlib. |
+| End to end on Core Lean (`examples/Rev.lean`) | `scripts/smoke.py` passes all six stages on Lean 4.37.1. |
+| Mathlib (`FileChecker`, `ReplChecker`) | `scripts/stress.py` rerun on Lean 4.33.1 with Mathlib `0df444a` and `leanprover-community/repl`. Output identical to the committed `RESULTS.md`. Beyond that, one upstream file has been tried (see receipts). |
+| Parser round trip | `LeanFile.parse(src).render() == src` held for 4,930 of 4,930 `.lean` files in two public repositories when rerun on this machine. The repository has no script or log for this. A round trip shows nothing is lost. It does not show that theorems were split correctly. |
+| GPU prefilter (`@ocompute.omnijit`) | 16 tests pass with `ocompute` on the path (3 are skipped without it). In `scripts/benchmark_gpgpu.py` the Metal backend was slower than the NumPy fallback. Not shown to speed up any real run. `cross-compile` emits CUDA, WGSL and JS source through `ocompute`. None of that output has been run. |
+| Multi-machine dispatch (`cluster_dispatch.py`) | The oBorg client is tested against a local stand-in server. The LAN SSH checker has no test that runs it. No run on a second machine is recorded. |
 | LLM proposer | Request/parse path tested with a fake client; never called the real API |
 
 The mock kernel (`tests/toy_oracle.py`) is a crude imitation of Lean. It
@@ -56,8 +74,9 @@ smoke test is for.
 ## Quick start
 
 ```bash
-pip install -e '.[dev]'          # no runtime deps; add [llm] for the LLM proposer
-pytest -q                        # 30 tests, no Lean needed
+pip install -e '.[dev]'          # add [llm] for the LLM proposer
+pip install numpy                # needed by annealer/gpgpu.py and its tests; not listed in pyproject.toml
+pytest -q                        # 68 tests at this commit; the ones that need `lean` or `ocompute` skip without them
 
 # The real test. Needs `lean` on PATH (core Lean 4, no Mathlib):
 python scripts/smoke.py
@@ -82,7 +101,9 @@ python -m annealer parse FILE                     # how the file is chunked (deb
 python -m annealer score FILE                     # energy breakdown
 python -m annealer scramble FILE --target T -o S.lean [--check]
 python -m annealer probe FILE                     # label each theorem glue/IDEA
-python -m annealer anneal FILE --target T -o OUT.lean [--steps N] [--seed K] [--llm 0.2]
+python -m annealer anneal FILE --target T -o OUT.lean [--steps N] [--seed K] [--llm 0.2] [--reheat N]
+python -m annealer explode FILE --target T -o OUT.lean [--check]   # inline lemmas, split rw lists, hoist haves
+python -m annealer cross-compile [--out-dir DIR]                   # needs ocompute; writes generated kernel sources
 ```
 
 Common flags:
@@ -90,7 +111,9 @@ Common flags:
 - `--project DIR` checks through `lake env lean` inside a Lake project. You need this for Mathlib. Omit it for core-only files.
 - `--cache c.json` persists kernel results across runs.
 - `--config X.toml` loads weights, tactics and the schedule. See `examples/mathlib.toml`.
-- `--repl PATH/TO/repl` uses the REPL checker (experimental). It loads imports once, which is much faster with Mathlib. See "Mathlib setup" below.
+- `--repl PATH/TO/repl` uses the REPL checker (experimental). It loads imports once, so each check avoids the import cost. See "Mathlib setup" below.
+- `--gpgpu`, `--via`, `--replicas`, `--workers`, `--top-k`, `--oborg-url` select the parallel-tempering path in `cluster_dispatch.py`. It needs `numpy`, and `ocompute` for anything other than the NumPy fallback.
+- `protect_public = true` in the config file keeps every non-private theorem and its statement. There is no command-line flag for it. It does not stop the annealer from adding new public theorems.
 
 `anneal` writes `OUT.jsonl` next to the output. It has one record per step:
 the move, the outcome (`accepted` / `kernel` / `metropolis` / `invariant`),
@@ -127,7 +150,7 @@ Once that works on known proofs, point it at one nobody understands.
 
 ## Where it's most likely to break on real Lean
 
-All of these work at the text level, and I couldn't compile them:
+This list was written before the code had been run on real Lean. Since then `scripts/smoke.py` stage 3 passes on Lean 4.37.1 for `examples/Rev.lean`, which covers items 1 and 2 on that one file. The list is kept as the first places to look when moves fail on other files:
 
 1. **`have` with binders.** Inlining produces `have app_nil (xs : List Nat) : app xs [] = xs := by …`. This should be valid Lean 4. If it isn't in your version, `inline_decl` in `moves.py` needs to switch to `∀`-statements plus `intro`.
 2. **Aliases.** A fresh-name extract leaves `have h := @g`. Note the `@`, which avoids instantiating implicit arguments.
@@ -141,24 +164,33 @@ All of these work at the text level, and I couldn't compile them:
 - **Speed.** `FileChecker` re-elaborates the whole file for every candidate, which is fine for the toy and slow for Mathlib. Use `--repl` or `--cache`. Incremental per-declaration checking would be the next real speedup.
 - **Single-use lemmas.** The energy is roughly indifferent between a single-use `have` and a top-level lemma, except for the nesting penalty. Reuse is what really drives extraction. Choosing `w_nesting` is a modelling decision; it's in the config.
 - **Glue lemmas.** Lemmas closed by `rfl` (like `app_nil_left`) get extracted rather than dissolved into their uses. `probe` labels them, but a future move could inline glue and automate it at the use site.
-- **LLM proposals.** The LLM proposes whole-decl rewrites (`replace_decl`), checked by the same invariants and kernel. Enable it with `--llm 0.2` and `ANTHROPIC_API_KEY`; the default model is set in `config.py`. This is the only move that can generalize a lemma rather than just restructure.
+- **LLM proposals.** The LLM proposes whole-decl rewrites (`replace_decl`), checked by the same invariants and kernel. Enable it with `--llm 0.2` and `ANTHROPIC_API_KEY`; the default model is set in `config.py`. It is the only move that can restate a lemma freely. The rule-based `generalize` move only abstracts over variables.
 
 ## Layout
 
 ```
 annealer/
-  syntax.py    bracket-aware splitting, binders, identifiers, tokens
-  proof.py     LeanFile / Decl / Have: exact round-trip parse of a .lean file
-  moves.py     macro-moves + enumerate_moves
-  energy.py    description-length energy
-  anneal.py    Metropolis loop, tabu list, freezing, invariants
-  checker.py   FileChecker, ReplChecker (experimental), MockChecker, cache
-  scramble.py  scrambler + automation probe
-  llm.py       Anthropic-API proposal distribution
-  cli.py       command line
-scripts/smoke.py   staged test against real Lean
-examples/Rev.lean  toy target (core Lean only)
-tests/             pytest suite, mock oracle, fake `lean` binary
+  syntax.py            bracket-aware splitting, binders, identifiers, tokens
+  proof.py             LeanFile / Decl / Have: exact round-trip parse of a .lean file
+  normal.py            statement shapes modulo renaming and AC of + and *
+  moves.py             macro-moves + enumerate_moves
+  energy.py            description-length energy
+  anneal.py            Metropolis loop, tabu list, freezing, invariants
+  explode.py           inline lemmas, split rw lists, hoist haves (used by --reheat)
+  checker.py           FileChecker, ReplChecker (experimental), MockChecker, cache
+  scramble.py          scrambler + automation probe
+  llm.py               Anthropic-API proposal distribution
+  gpgpu.py             optional ocompute/NumPy candidate prefilter and scoring
+  cluster_dispatch.py  parallel-tempering annealer and multi-worker checker (--gpgpu)
+  cli.py               command line
+scripts/smoke.py            staged test against real Lean
+scripts/stress.py           five Mathlib inputs, writes examples/stress/RESULTS.md
+scripts/benchmark_gpgpu.py  timing script for the prefilter
+examples/Rev.lean           toy target (core Lean only)
+examples/navier_stokes/     toy List Nat files (not about Navier-Stokes)
+verification/               Lean outputs and reproduction notes
+owl/                        design notes, partly plans
+tests/                      pytest suite, mock oracle, fake `lean` binary
 ```
 
 ## Mathlib setup

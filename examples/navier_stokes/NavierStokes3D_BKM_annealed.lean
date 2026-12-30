@@ -1,11 +1,11 @@
 /-
-3D Navier-Stokes Discrete Beale-Kato-Majda (BKM) Vorticity Stretching & Gronwall Regularity Criterion (Core Lean 4).
+Toy arithmetic on `List Nat` (Core Lean 4). This is not a formalization of Navier-Stokes
+or of the Beale-Kato-Majda criterion. The names are labels only: no PDE is defined here.
 
-In 3D Navier-Stokes, unlike 2D, vortex stretching `(omega . grad) u` can amplify enstrophy,
-bounded step-by-step by peak vorticity `maxOmega`:
-  `Omega(t + 1) <= (1 + maxOmega(t)) * Omega(t)`
-By discrete Gronwall / BKM induction, so long as cumulative peak vorticity stays bounded,
-3D enstrophy remains strictly finite (no blowup before BKM integral diverges).
+`bkmFactor ws` is the product of (1 + w) over the list. `evolveBkmUpper x ws` is x times
+that product, defined by recursion. The target theorem says: if a <= b then
+`evolveBkmUpper a ws <= bkmFactor ws * b`. It is a monotonicity fact about products of
+natural numbers. It says nothing about blowup, vorticity or regularity.
 -/
 
 def bkmFactor : List Nat → Nat

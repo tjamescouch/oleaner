@@ -1,11 +1,11 @@
 /-
-2D Periodic Navier-Stokes Spectral Enstrophy Balance & Global No-Blowup Bound (Core Lean 4).
-
-Models discrete Fourier vorticity shells `ms : List Nat`:
-  1. `enstrophy ms` = sum |omega_k|^2
-  2. `palinstrophy ms` = sum (1 + k_eff^2) |omega_k|^2  (Poincare gap: enstrophy <= palinstrophy)
-  3. `advectSwap ms` = incompressible convective triad exchange ((u . grad) omega, omega) = 0
-  4. `navier_stokes_2d_enstrophy_balance` = exact multi-step enstrophy + cumulative viscous dissipation balance.
+Toy arithmetic on `List Nat` (Core Lean 4). This is not a formalization of Navier-Stokes.
+The names are labels only: no PDE, norm or function space is defined in this file.
+Definitions:
+  1. `enstrophy ms` = the sum of the list
+  2. `palinstrophy ms` = twice the sum of the list (so `poincare_spectral_gap` says s <= 2s)
+  3. `advectSwap ms` = swap adjacent pairs (`advectSwap_enstrophy`: the sum is unchanged)
+  4. `navier_stokes_2d_enstrophy_balance` = (sum after n swaps) + c <= 2 * sum + c, for any c.
 -/
 
 def enstrophy : List Nat → Nat

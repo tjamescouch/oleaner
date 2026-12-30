@@ -1,4 +1,7 @@
-"""Proof explosion (melting / reheating) for geodesic & Steiner-DAG contraction."""
+"""Proof explosion (melting / reheating): inline helpers, split `rw` lists, hoist nested `have`s.
+
+The design notes describe this with a geodesic / Steiner-DAG analogy. That is an analogy only.
+"""
 from __future__ import annotations
 
 import re

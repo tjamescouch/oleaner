@@ -1,5 +1,7 @@
 # ocompute Dispatch
 
+Status: partly implemented in `annealer/cluster_dispatch.py` (local worker pool, LAN-only host checks, `Witness` wrapping, oBorg client). GPU/Colab neural proposals, embedding retrieval, FPGA pre-filters, `via="colab"` and `ocompute.FabricRouter` routing are plans only. No run on more than one machine is recorded.
+
 Planned heterogeneous execution adapter routing `oleaner`'s bottleneck stages across [`ocompute`](https://github.com/tjamescouch/ocompute) hardware backends and wrapping reduced proofs in a `Witness` monad.
 
 ## State

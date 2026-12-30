@@ -3,8 +3,8 @@
 FileChecker  -- writes the file into your Lake project and runs `lake env lean`.
                 Simple and robust; pays the import cost on every check.
 ReplChecker  -- talks to leanprover-community/repl, loading the imports once.
-                Much faster with Mathlib. EXPERIMENTAL: untested against a live
-                REPL, see README.
+                Avoids the import cost per check. EXPERIMENTAL: run against a live
+                REPL only by scripts/stress.py (2026-12-30), see README.
 MockChecker  -- a Python predicate, for tests.
 
 All checkers share an on-disk cache keyed by the SHA-256 of the full source.

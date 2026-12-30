@@ -7,9 +7,10 @@ Measures:
      comparing pure Python (`energy.py` + `normal.shape` + `math.exp`) vs. `ocompute`
      `cpu-c-jit` vs. `ocompute` `metal-jit` on Apple M3 Ultra GPU.
   2. End-to-end real Lean 4 (`~/.elan/bin/lean`) kernel-checked proof annealing on
-     scrambled `examples/Rev.lean` (`E_start = 273.0 -> E_optimal = 231.0`), comparing
+     scrambled `examples/Rev.lean` (`E_start = 273.0`, best found `231.0`), comparing
      sequential Python `Annealer` + `FileChecker` against `GPGPUAnnealer(via="metal")`
      + 4-worker `ClusterKernelChecker` returning a verified `ocompute.Witness[LeanFile]`.
+     The two sides differ in worker count (1 vs 4), so this does not isolate the GPU.
 """
 from __future__ import annotations
 

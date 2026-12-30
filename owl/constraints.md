@@ -6,8 +6,9 @@
 - **Always-valid trajectory:** Every accepted state in the Markov chain must pass full Lean 4 kernel verification.
 
 ## Heterogeneous Backend Honesty (`ocompute` Alignment)
+These are design rules. Colab, cloud and FPGA backends are not implemented, and no multi-machine run is recorded.
 - **Right workload on the right silicon:** Dependent-type elaboration (`lean` / `lake env repl`) is pointer-heavy sequential tree unification and must route to high-core-count, large-RAM CPU nodes (e.g., 32-core Mac Studio M3 Ultra persistent REPL pools) rather than pretending the Lean kernel itself runs inside GPU/FPGA SIMD lanes.
-- **Accelerator offloads where math actually vectorizes:** GPU/Colab and vectorized/FPGA backends are reserved for workloads with genuine data parallelism—batched LLM whole-declaration move generation, polynomial/multiset AC-hash pre-screening across large lemma libraries, and parallel replica orchestration.
+- **Accelerator offloads where math actually vectorizes:** GPU/Colab and vectorized/FPGA backends are reserved for workloads with genuine data parallelism: batched LLM whole-declaration move generation, polynomial/multiset AC-hash pre-screening across large lemma libraries, and parallel replica orchestration.
 - **Opt-in off-LAN bursting & thermal limits:** Dispatches through `ocompute` stay LAN-local by default under node thermal/load caps, bursting to external Colab/cloud compute only under explicit `via` policy and compute-unit budgets.
 
 ## Dependencies

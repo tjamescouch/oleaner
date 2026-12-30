@@ -26,7 +26,11 @@ tensors, then compiles oLeaner's hot inner-loop stages through `ocompute`:
   3. `gpgpu_replica_exchange_swaps`:
      Fused `@oc.omnijit` Parallel-Tempering Metropolis replica-exchange kernel.
 
-Falls back cleanly to pure vectorized NumPy if `ocompute` is not installed.
+Falls back to pure vectorized NumPy if `ocompute` is not installed.
+
+Only the Metal and C JIT backends have been run. CUDA, WGSL and JS sources can be
+emitted but have not been executed. In `scripts/benchmark_gpgpu.py` on an M3 Ultra
+(2026-12-30) the Metal backend was slower than the NumPy fallback.
 """
 from __future__ import annotations
 

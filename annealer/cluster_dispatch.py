@@ -21,6 +21,9 @@ Implements `owl/components/ocompute-dispatch.md` and `owl/behaviors/parallel-tem
      `fv_mask` / AC pre-filtering + `@oc.omnijit` GPU `Delta-E` & Metropolis selection +
      top-k parallel `ClusterKernelChecker.check_batch` + `@oc.omnijit` replica exchange +
      GPU-prescreened zero-temperature polish.
+
+Only the single-machine path has been run. The LAN SSH worker path has no test that
+executes it, and no multi-machine run is recorded.
 """
 from __future__ import annotations
 

@@ -1,4 +1,9 @@
-# Navier–Stokes Lean 4 Bloat & Compaction Opportunity Map (`oLeaner`)
+# Size and structure survey of two public Lean 4 repositories
+
+> **Status of this file (2026-12-30).** The repository has no script or log that produced the numbers below.
+> - **Rerun and confirmed:** the file counts (2,271 and 2,659) and the parse-then-render round trip on all 4,930 files, using local checkouts and a short loop over `LeanFile.parse`. The rerun counted 30,060 and 38,532 parsed declarations. The local checkout of the first repository had four locally modified files.
+> - **Not rerun:** every table below (energy, `have` counts, depth, glue ratio), the timing figures, and the counts of affected theorems in section 3.
+> - "Energy" is this tool's own score. A high score means a file is long by that score. It is not a finding that the file is badly written or that the annealer can shorten it. No file in these tables other than `Breakdown/Cert/SupBoundReal.lean` has been run through the annealer.
 
 Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,589` top-level `theorem`/`lemma` declarations, `83,796` typed `have` sub-claims) on `mac-studio`:
 
@@ -16,7 +21,7 @@ Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,58
 
 ---
 
-## 1. Top Bloated Modules — `tristanbuckmaster/navier-stokes` (`lean/`)
+## 1. Highest-energy modules: `tristanbuckmaster/navier-stokes` (`lean/`)
 
 | Rank | Module | Lines | Decls | Typed `have`s | Untyped `have`s | Max `have` Depth | Glue Ratio (`<=4` lines) | Total Energy (`E`) | Nesting Energy (`E_nest`) |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -31,7 +36,7 @@ Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,58
 | 9 | `Breakdown/Cert/CoerciveSmoothBase.lean` | 1,631 | 75 | 232 | 63 | 2 | **36.0%** | **28,891.0** | 1,060.0 |
 | 10 | `Breakdown/FracCell/ReductionAdjointFrameInverseSquareHalfPlane.lean` | 1,136 | 31 | 215 | 73 | 3 | 22.6% | **18,298.0** | **1,168.0** |
 
-### Top Fast-Checking Standalone Root Modules — `tristanbuckmaster/navier-stokes`
+### Standalone root modules: `tristanbuckmaster/navier-stokes`
 
 | Rank | Standalone Root Module | Lines | Public / Private Decls | Typed `have`s | Max Depth | Glue Ratio | Energy (`E`) |
 |---:|---|---:|---:|---:|---:|---:|---:|
@@ -46,7 +51,7 @@ Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,58
 
 ---
 
-## 2. Top Bloated Modules — `openai/NavierStokesAndEuler`
+## 2. Highest-energy modules: `openai/NavierStokesAndEuler`
 
 | Rank | Module | Lines | Decls | Typed `have`s | Untyped `have`s | Max `have` Depth | Glue Ratio (`<=4` lines) | Total Energy (`E`) | Nesting Energy (`E_nest`) |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -61,7 +66,7 @@ Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,58
 | 9 | `NavierStokes/OutgoingEntranceCone.lean` | 2,180 | 167 | 162 | 186 | 2 | **38.9%** | **24,825.0** | 704.0 |
 | 10 | `NavierStokes/PulseCone.lean` | 2,021 | 111 | 176 | 268 | 2 | 24.3% | **23,977.0** | **740.0** |
 
-### Top Fast-Checking Standalone Root Modules — `openai/NavierStokesAndEuler`
+### Standalone root modules: `openai/NavierStokesAndEuler`
 
 | Rank | Standalone Root Module | Lines | Decls | Typed `have`s | Max Depth | Glue Ratio | Energy (`E`) |
 |---:|---|---:|---:|---:|---:|---:|---:|
@@ -78,7 +83,7 @@ Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,58
 
 ## 3. Parser Edge Cases Discovered & Hardened in `annealer/proof.py` + `annealer/syntax.py`
 
-Dogfooding `oLeaner` across all 1.257M lines of research Lean 4 uncovered five real syntax hazards that have now been fixed and unit-tested (`tests/test_research_lean4_parser.py`):
+Running the parser over these files turned up five kinds of syntax it handled wrongly. Each now has a regression test in `tests/test_research_lean4_parser.py` (7 tests, all passing). The "found in" counts below were not rerun:
 
 1. **Equation-compiler pattern-matching theorems (`assign_sep = ""`) swallowing inner `have ih :=`:**
    - *Found in:* 24 theorems in `tristanbuckmaster/navier-stokes` (e.g., `Breakdown/CellReduction/InstPressureRegular.lean:norm_pow_sub_pow_le`, `PotPressureDecayProfile.lean:exists_upper_lt_one`) + 2 with zero `:=` anywhere (`PicardDerivBound.lean:picardIter_self`, `SpectralBlocks.lean:frame_meas`).

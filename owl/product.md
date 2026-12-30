@@ -1,10 +1,10 @@
 # oleaner
 
-Simulated annealing over kernel-checked **Lean 4** proofs to distil verbose or machine-generated proofs down to their irreducible conceptual skeleton.
+Simulated annealing over kernel-checked **Lean 4** proofs. The goal is to reduce verbose or machine-generated proofs toward a shorter, more structured form. These files are design notes. Some parts describe plans, and each component file says which.
 
-Once a Lean 4 proof type-checks, `oleaner` searches the space of valid proofs via structured macro-moves—collapsing routine steps into standard tactics (`simp`, `omega`, `linarith`, `positivity`, `nlinarith`), extracting reused subproofs, and discovering hidden shared lemmas via anti-unification modulo commutativity and associativity (AC)—while enforcing at every step that the Lean 4 kernel accepts the entire file with zero `sorry` or escape hatches.
+Once a Lean 4 proof type-checks, `oleaner` searches the space of valid proofs via structured macro-moves (collapsing routine steps into standard tactics such as `simp`, `omega`, `linarith`, `positivity`, `nlinarith`; extracting reused subproofs; finding shared lemmas via anti-unification modulo commutativity and associativity (AC)) while requiring at every step that the Lean 4 kernel accepts the entire file with zero `sorry` or escape hatches.
 
-For large Mathlib developments, `oleaner` integrates declaratively with [`ocompute`](https://github.com/tjamescouch/ocompute) to farm parallel-tempering replicas, speculative tactic batches, and neural proposal scoring across the most efficient available hardware backends while wrapping kernel-checked reductions in a `Witness` certificate.
+There is an optional path that uses [`ocompute`](https://github.com/tjamescouch/ocompute) for a candidate prefilter, runs parallel-tempering replicas, and wraps the result in a `Witness` record. It has been run on one machine on small files. It has not been run on a large Mathlib development, and neural proposal scoring is not implemented.
 
 ## Components
 - [proof-ast](components/proof-ast.md)

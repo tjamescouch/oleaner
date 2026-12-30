@@ -1,5 +1,7 @@
 # Parallel Tempering Dispatch
 
+Status: design. `annealer/cluster_dispatch.py` implements replicas, the prefilter, replica exchange and the final re-check on one machine. `FabricRouter` probing, thermal headroom, Colab capacity, neural rewrites and a lock-free cache are not in the code. Workers run `lean` or `lake env lean` per check, not persistent `ReplChecker` processes.
+
 1. Given an input `.lean` proof and an `ocompute` `DispatchPolicy`, `FabricRouter` probes online CPU core pools (for `lake env repl`), thermal headroom, and optional GPU/Colab proposal capacity.
 2. `oleaner` initializes $K$ temperature replicas ($T_1 < \dots < T_K$, plus a $T=0$ greedy polish lane) sharing a lock-free content-addressed kernel verification cache.
 3. Within each epoch:
