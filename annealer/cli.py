@@ -52,6 +52,19 @@ def cmd_score(args):
     print(json.dumps({**e.__dict__, "total": e.total}, indent=2))
 
 
+def cmd_explode(args):
+    from .explode import explode
+    cfg = Config.load(args.config)
+    f = LeanFile.parse(Path(args.file).read_text())
+    checker = _checker(args, cfg, f) if args.check else None
+    out = explode(f, args.target, checker, verbose=print)
+    Path(args.out).write_text(out.render())
+    print(f"wrote {args.out}: {len(out.decls())} theorem(s), E={energy(out, cfg).total:.1f}")
+    if checker:
+        r = checker.check(out.render())
+        print("exploded file", "CHECKS" if r.ok else f"FAILS: {r.errors[:2]}")
+        checker.close()
+
 def cmd_scramble(args):
     cfg = Config.load(args.config)
     f = LeanFile.parse(Path(args.file).read_text())
@@ -84,6 +97,8 @@ def cmd_anneal(args):
         cfg.steps = args.steps
     if args.seed is not None:
         cfg.seed = args.seed
+    if getattr(args, 'reheat', None) is not None:
+        cfg.reheat_cycles = args.reheat
     proposer = None
     if args.llm:
         from .llm import LLMProposer
@@ -136,6 +151,12 @@ def main(argv=None):
     sp.add_argument("--config")
     sp.set_defaults(fn=cmd_score)
 
+    sp = sub.add_parser("explode", help="melt lemmas, shatter multi-rewrites, and hoist nested haves")
+    common(sp, True)
+    sp.add_argument("-o", "--out", required=True)
+    sp.add_argument("--check", action="store_true", help="kernel-check each explosion step")
+    sp.set_defaults(fn=cmd_explode)
+
     sp = sub.add_parser("scramble", help="inline every lemma into the target")
     common(sp, True)
     sp.add_argument("-o", "--out", required=True)
@@ -152,6 +173,7 @@ def main(argv=None):
     sp.add_argument("--steps", type=int)
     sp.add_argument("--seed", type=int)
     sp.add_argument("--log")
+    sp.add_argument("--reheat", type=int, help="explode-and-recontract cycles when stuck at local minima")
     sp.add_argument("--llm", type=float, default=0.0, metavar="P",
                     help="fraction of proposals from the LLM (needs ANTHROPIC_API_KEY)")
     sp.set_defaults(fn=cmd_anneal)

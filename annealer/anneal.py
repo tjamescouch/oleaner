@@ -95,6 +95,7 @@ class Annealer:
         self.best, self.best_E = start, self.E
         self.history: list[dict] = []
         self.restarts = 0
+        self.reheats = 0
 
     # -------------------------------------------------------------------
     def temperature(self, step: int) -> float:
@@ -196,6 +197,25 @@ class Annealer:
         self.frozen.clear()
         self.attempts.clear()
         self._emit({"event": "restart_from_best", "step": i, "E": round(self.E, 2)})
+        return True
+
+    def _reheat_from_best(self, i: int) -> bool:
+        # Basin-hopping: explode best state across lemma boundaries to escape wrong-factoring local minima.
+        if self.reheats >= self.cfg.reheat_cycles:
+            return False
+        from .explode import explode
+        melted = explode(self.best.clone(), self.target, checker=self.checker)
+        if check_invariants(self.orig, melted, self.target, self.cfg):
+            return False
+        if not self.checker.check(melted.render()).ok:
+            return False
+        self.reheats += 1
+        self.state = melted
+        self.E = energy(melted, self.cfg).total
+        self.tried.clear()
+        self.frozen.clear()
+        self.attempts.clear()
+        self._emit({"event": "reheat_explode", "step": i, "cycle": self.reheats, "E": round(self.E, 2)})
         return True
 
     def polish(self) -> None:

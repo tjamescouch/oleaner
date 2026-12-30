@@ -11,6 +11,7 @@ For large Mathlib developments, `oleaner` integrates declaratively with [`ocompu
 - [moves-and-ac](components/moves-and-ac.md)
 - [annealer-loop](components/annealer-loop.md)
 - [kernel-checker](components/kernel-checker.md)
+- [explode-and-reheat](components/explode-and-reheat.md)
 - [ocompute-dispatch](components/ocompute-dispatch.md)
 
 ## Behaviors
