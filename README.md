@@ -1,6 +1,8 @@
-# lean-annealer
+# oleaner
 
-Anneal a kernel-checked Lean 4 proof toward its conceptual skeleton.
+> **⚠️ Experimental Software:** Early-stage formal proof optimization research specified with [OWL](owl/product.md). Interfaces, move sets, and energy weights may evolve.
+
+Anneal a kernel-checked **Lean 4** proof toward its conceptual skeleton. (See [examples/stress/RESULTS.md](examples/stress/RESULTS.md) for Mathlib4 AC anti-unification benchmarks and [owl/product.md](owl/product.md) for the full specification.)
 
 The idea: once a proof is fully checked, the remaining question is *why* it
 works. Collapse everything that standard automation can close, extract
@@ -171,3 +173,7 @@ cd repl && lake build
 cd ~/dev/lean-annealer
 python3 scripts/smoke.py --project ~/dev/annealer_math --repl ~/dev/repl/.lake/build/bin/repl
 ```
+
+## License
+
+[MIT](./LICENSE) © 2026 James Couch

@@ -8,3 +8,5 @@ examples/*.jsonl
 *.cache.json
 examples/*_annealed.lean
 examples/stress/*_annealed.*
+
+*.patch
