@@ -1,0 +1,3 @@
+{"event": "polish", "move": "inline_have(lintegral_sq_lintegral_le,block=root,mode=term,step=2)", "dE": -13.0, "E": 2126.5}
+{"event": "polish", "move": "inline_have(lintegral_weighted_add_lintegral_sq_le,block=root,mode=term,step=6)", "dE": -13.0, "E": 2113.5}
+{"event": "polish", "move": "extract_have(lintegral_weighted_add_lintegral_sq_le,have=3)", "dE": -6.0, "E": 2107.5}

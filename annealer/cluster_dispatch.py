@@ -1047,9 +1047,11 @@ class GPGPUAnnealer:
                     self.checker.hits += 1
                     continue
                 improving.append(idx)
-            improving.sort(
-                key=lambda idx: (float(cand_E_arr[idx]) - cur_E) * _move_priority_weight(batch.moves[idx], state)
-            )
+            def _polish_key(idx: int):
+                mk = batch.moves[idx].kind
+                tier = 0 if mk in {"delete_have", "delete_step", "inline_have", "unalias", "dedup", "delete_decl"} else (1 if mk != "automate_decl" else 2)
+                return (tier, (float(cand_E_arr[idx]) - cur_E) * _move_priority_weight(batch.moves[idx], state))
+            improving.sort(key=_polish_key)
 
             chunk = max(1, self.top_k_check)
             for start_k in range(0, len(improving), chunk):

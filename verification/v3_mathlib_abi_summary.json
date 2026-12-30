@@ -1,0 +1,112 @@
+[
+  {
+    "module": "Breakdown/Cert/SupBoundReal.lean",
+    "lines_before": 115,
+    "lines_after": 101,
+    "lines_pct": 12.17,
+    "tokens_before": 1350,
+    "tokens_after": 1223,
+    "tokens_pct": 9.41,
+    "energy_before": 1424.5,
+    "energy_after": 1280.0,
+    "energy_pct": 10.14,
+    "series": [
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1424.5,
+      1411.5,
+      1398.5,
+      1387.5,
+      1377.5,
+      1367.5,
+      1358.5,
+      1349.5,
+      1280.0,
+      1280.0
+    ],
+    "wall_s": 159.0,
+    "kernel_stdout": "'Breakdown.le_half_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Breakdown.sq_le_of_forall_scale' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Breakdown.sqrt_radial_weight' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "public_exports_verified": [
+      "le_half_weighted",
+      "sq_le_of_forall_scale",
+      "sqrt_radial_weight"
+    ]
+  },
+  {
+    "module": "Breakdown/Spectral/ProjectionAlgebra.lean",
+    "lines_before": 97,
+    "lines_after": 93,
+    "lines_pct": 4.12,
+    "tokens_before": 1638,
+    "tokens_after": 1607,
+    "tokens_pct": 1.89,
+    "energy_before": 1669.5,
+    "energy_after": 1632.5,
+    "energy_pct": 2.22,
+    "series": [
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1669.5,
+      1654.5,
+      1639.5,
+      1636.5,
+      1632.5,
+      1632.5
+    ],
+    "wall_s": 66.6,
+    "kernel_stdout": "/tmp/oleaner_v3_bench_results/ProjectionAlgebra_v3_witness.lean:27:55: warning: Variable name `hQB` is not explicitly referenced.\n\nHint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:\n  [apply] _hQB\n\nNote: This linter can be disabled with `set_option linter.unusedVariables false`\n'Breakdown.Spectral.idempotent_of_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Breakdown.Spectral.map_comm_of_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "public_exports_verified": [
+      "idempotent_of_bounds",
+      "map_comm_of_bounds"
+    ]
+  },
+  {
+    "module": "Breakdown/Uniqueness/RegAprioriAuxMildPart2.lean",
+    "lines_before": 142,
+    "lines_after": 141,
+    "lines_pct": 0.7,
+    "tokens_before": 2016,
+    "tokens_after": 1998,
+    "tokens_pct": 0.89,
+    "energy_before": 2139.5,
+    "energy_after": 2107.5,
+    "energy_pct": 1.5,
+    "series": [
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2139.5,
+      2126.5,
+      2113.5,
+      2107.5,
+      2107.5
+    ],
+    "wall_s": 101.48,
+    "kernel_stdout": "'Breakdown.SmoothFlow.lintegral_weighted_add_lintegral_sq_le' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "public_exports_verified": [
+      "lintegral_weighted_add_lintegral_sq_le"
+    ]
+  }
+]

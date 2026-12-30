@@ -1,0 +1,4 @@
+{"event": "polish", "move": "inline_have(tendsto_bound_prod,block=root,mode=term,step=1)", "dE": -15.0, "E": 1654.5}
+{"event": "polish", "move": "inline_have(idempotent_of_bounds,block=root,mode=term,step=2)", "dE": -15.0, "E": 1639.5}
+{"event": "polish", "move": "inline_have(idempotent_of_bounds,block=root,mode=term,step=1)", "dE": -3.0, "E": 1636.5}
+{"event": "polish", "move": "automate_have(map_comm_of_bounds,have=4,tactic=norm_num)", "dE": -4.0, "E": 1632.5}

@@ -171,10 +171,99 @@ example (l : ℝ) (hl : 0 < l) :
 
 1. **Parser (`annealer/proof.py`).** Splits a Lean 4 file into theorem chunks and verbatim text. `LeanFile.parse(src).render() == src` held for 4,930 of 4,930 `.lean` files (2,271 in `tristanbuckmaster/navier-stokes`, 2,659 in `openai/NavierStokesAndEuler`) when rerun on 2026-12-30 with a short loop over local checkouts. There is no script or log for this in the repository. A round trip shows that no text is lost. It does not show that each theorem was split into signature and proof correctly.
 2. **Energy (`annealer/energy.py`).** `E = w_tokens * tokens + sum of automation surcharges + w_nesting * sum over haves of (depth + 1) + w_decl * theorems`. The nesting term is linear in depth. This is a heuristic score, not a formal description length.
-3. **Moves (`annealer/moves.py`, `annealer/normal.py`).** `automate_have`, `automate_decl`, `extract_have`, `inline_decl`, `generalize` (anti-unification modulo AC of `+` and `*`), `dedup`, `unalias`, `delete_have`, `delete_decl`, and the LLM move `replace_decl`.
+3. **Moves (`annealer/moves.py`, `annealer/normal.py`).** `automate_have`, `automate_decl`, `extract_have`, `inline_decl`, `generalize` (anti-unification modulo AC of `+` and `*`), `dedup`, `unalias`, `delete_have`, `delete_step`, `inline_have`, `automate_branch_have`, `collapse_suffix`, `delete_decl`, and the LLM move `replace_decl`.
 4. **Optional prefilter and parallel checking (`annealer/gpgpu.py`, `annealer/cluster_dispatch.py`).**
    - **Prefilter.** Scores candidate moves and compares AC fingerprints computed modulo two 31-bit primes (`2147483647` and `2147483629`) before Lean is called. It runs on NumPy, or through `ocompute` on Metal or a C JIT.
    - **Speed.** One run of `scripts/benchmark_gpgpu.py` on an Apple M3 Ultra on 2026-12-30 (4,096 candidates, 64 replicas) gave about 2.21M candidates/s for the NumPy fallback, 1.27M for Metal, 0.86M for the C JIT and 2.3K for the scalar Python loop. Metal was slower than NumPy. These are single-run timings of the prefilter only, on a batch made by repeating the moves of one small file.
    - **End to end.** In the same script, on scrambled `examples/Rev.lean`, both paths ended at energy 231.0. The parallel path took 20.5 s with four Lean workers and the sequential path 57.1 s with one. The script does not separate the effect of the prefilter from the effect of four workers.
    - **Checking.** `ClusterKernelChecker` runs `lean` or `lake env lean` in several worker threads. It is not a persistent REPL pool. The code does not run `#print axioms` itself. The axiom outputs above come from the witness files.
    - No CUDA run, no run on a second machine and no cluster run is recorded anywhere in the repository.
+
+
+---
+
+## 5. Recorded `protect_public=True` Mathlib4 runs (`scripts/reproduce_mathlib_v3.py`)
+
+Run on 2026-12-30 against `tristanbuckmaster/navier-stokes` (`ad53419de079eb8f95f60313473374624a348546`, `leanprover/lean4:v4.33.1`, Mathlib `0df444a360eaa60ab8c11dca51a86af692955474`) using 4 `ReplChecker` workers (`lean-repl` `v4.33.0`) followed by standalone `lake env lean` verification. Move-by-move acceptance logs are recorded in `verification/*_v3_anneal.jsonl` and summarized in `verification/v3_mathlib_abi_summary.json`.
+
+Unlike the earlier `SupBoundReal` run in Section 3, these runs add no new public declarations (no `theorem hpi` is introduced), and every original public declaration keeps its exact signature:
+
+| Module | Public theorems preserved | Lines | Tokens | Heuristic energy `E` | Standalone `lake env lean` |
+|---|---|---|---|---|---|
+| `Breakdown/Cert/SupBoundReal.lean` | `le_half_weighted`, `sq_le_of_forall_scale`, `sqrt_radial_weight` | `115 -> 101` (`-12.17%`) | `1350 -> 1223` (`-9.41%`) | `1424.5 -> 1280.0` (`-10.14%`) | exit `0`, no `sorry`, `[propext, Classical.choice, Quot.sound]` |
+| `Breakdown/Spectral/ProjectionAlgebra.lean` | `idempotent_of_bounds`, `map_comm_of_bounds` | `97 -> 93` (`-4.12%`) | `1638 -> 1607` (`-1.89%`) | `1669.5 -> 1632.5` (`-2.22%`) | exit `0`, no `sorry`, `[propext, Classical.choice, Quot.sound]` |
+| `Breakdown/Uniqueness/RegAprioriAuxMildPart2.lean` | `lintegral_weighted_add_lintegral_sq_le` | `142 -> 141` (`-0.70%`) | `2016 -> 1998` (`-0.89%`) | `2139.5 -> 2107.5` (`-1.50%`) | exit `0`, no `sorry`, `[propext, Classical.choice, Quot.sound]` |
+
+Updated diff in `verification/SupBoundReal_abi.diff` (`115 -> 101` lines):
+```diff
+--- a/lean/Breakdown/Cert/SupBoundReal.lean
++++ b/lean/Breakdown/Cert/SupBoundReal.lean
+@@ -8,11 +8,10 @@
+ 
+ theorem le_half_weighted {y w t : ℝ} (_hy : 0 ≤ y) (hw : 0 < w) (ht : 0 < t) :
+     y ≤ (t * (w * y ^ 2) + (t * w)⁻¹) / 2 := by
+-  have ha : 0 < t * w := mul_pos ht hw
+   have e : t * (w * y ^ 2) + (t * w)⁻¹ - 2 * y = ((t * w) * y - 1) ^ 2 / (t * w) := by
+     field_simp
+     ring
+-  have h0 : 0 ≤ ((t * w) * y - 1) ^ 2 / (t * w) := div_nonneg (sq_nonneg _) ha.le
++  have h0 : 0 ≤ ((t * w) * y - 1) ^ 2 / (t * w) := div_nonneg (sq_nonneg _) (mul_pos ht hw).le
+   linarith
+ 
+ private theorem sq_le_of_forall_t {X P Q : ℝ} (hX : 0 ≤ X) (hP : 0 ≤ P) (hQ : 0 < Q)
+@@ -24,20 +23,11 @@
+     · subst h1
+       nlinarith [mul_nonneg hP hQ.le]
+   rcases hP.lt_or_eq with hP1 | hP1
+-  · have ht : 0 < X / P := div_pos hXp hP1
+-    have h2 := h (X / P) ht
+-    have e1 : X / P * P = X := by field_simp
+-    have e2 : (X / P)⁻¹ * Q = P * Q / X := by
+-      rw [inv_div]
+-      field_simp
+-    rw [e1, e2] at h2
+-    have h3 : P * Q / X < X := by
+-      rw [div_lt_iff₀ hXp]
+-      nlinarith
++  · have h2 := h (X / P) (div_pos hXp hP1)
++    field_simp at *
+     linarith
+   · subst hP1
+-    have ht : 0 < Q / X := div_pos hQ hXp
+-    have h2 := h (Q / X) ht
++    have h2 := h (Q / X) (div_pos hQ hXp)
+     have e2 : (Q / X)⁻¹ * Q = X := by
+       rw [inv_div]
+       field_simp
+@@ -54,21 +44,18 @@
+     (h : ∀ l : ℝ, 0 < l → ∀ t : ℝ, 0 < t → X ≤ (t * (l * I + J / l) + t⁻¹ * (1 / (4 * π))) / 2) :
+     X ^ 2 ≤ (1 / (2 * π)) * Real.sqrt I * Real.sqrt J := by
+   have hk := key_bound hX hI hJ h
+-  have hpi : 0 < π := Real.pi_pos
+   rcases hI.lt_or_eq with hI1 | hI1
+   · rcases hJ.lt_or_eq with hJ1 | hJ1
+     · have sI : 0 < Real.sqrt I := Real.sqrt_pos.mpr hI1
+       have sJ : 0 < Real.sqrt J := Real.sqrt_pos.mpr hJ1
+       have h2 := hk (Real.sqrt J / Real.sqrt I) (div_pos sJ sI)
+-      have eI : Real.sqrt I ^ 2 = I := Real.sq_sqrt hI
+-      have eJ : Real.sqrt J ^ 2 = J := Real.sq_sqrt hJ
+       have e : ∀ a b : ℝ, 0 < a → 0 < b →
+           (b / a * a ^ 2 + b ^ 2 / (b / a)) * (1 / (4 * π)) = (1 / (2 * π)) * a * b := by
+         intro a b ha hb
+         field_simp
+         ring
+       have e2 := e _ _ sI sJ
+-      rw [eI, eJ] at e2
++      rw [(Real.sq_sqrt hI), (Real.sq_sqrt hJ)] at e2
+       rw [e2] at h2
+       exact h2
+     · subst hJ1
+@@ -104,7 +91,6 @@
+ 
+ theorem sqrt_radial_weight (l : ℝ) (hl : 0 < l) :
+     2 * π ^ 2 / Real.sqrt ((l * (4 * π ^ 2)) * (l⁻¹ * (16 * π ^ 4))) = 1 / (4 * π) := by
+-  have hpi : 0 < π := Real.pi_pos
+   have e : (l * (4 * π ^ 2)) * (l⁻¹ * (16 * π ^ 4)) = (8 * π ^ 3) ^ 2 := by
+     field_simp
+     ring
+```

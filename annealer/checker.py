@@ -163,12 +163,14 @@ class ReplChecker(Checker):
     """
 
     def __init__(self, project: Path, header: str, repl_bin: Path, timeout: float = 120.0,
-                 cache_path: Path | None = None, init_timeout: float = 90.0):
+                 cache_path: Path | None = None, init_timeout: float = 90.0,
+                 max_heartbeats: int | None = None):
         super().__init__(cache_path)
         self.project = Path(project).resolve()
         self.timeout = timeout
         self.init_timeout = max(timeout, init_timeout)
         self.header = header
+        self.max_heartbeats = max_heartbeats
         self.repl_bin = Path(repl_bin).expanduser().resolve()
         if not self.repl_bin.exists():
             raise FileNotFoundError(f"REPL binary not found: {self.repl_bin} (run `lake build` in the repl checkout)")
@@ -236,8 +238,9 @@ class ReplChecker(Checker):
         if not src.startswith(self.header):
             return CheckResult(False, ["header changed; REPL env invalid"])
         body = src[len(self.header):]
+        cmd_payload = (f"set_option maxHeartbeats {self.max_heartbeats}\n" + body) if self.max_heartbeats else body
         try:
-            resp = self._send({"cmd": body, "env": self.env}, wait_timeout=self.timeout)
+            resp = self._send({"cmd": cmd_payload, "env": self.env}, wait_timeout=self.timeout)
         except TimeoutError as exc:
             self._spawn()
             return CheckResult(False, [str(exc)])

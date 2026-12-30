@@ -14,7 +14,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .proof import Decl, Have, LeanFile, parse_haves, render_proof
+from .proof import Decl, Have, LeanFile, iter_tactic_blocks, parse_any_have, parse_haves, parse_tactic_steps, proof_to_lines, render_proof
+from .syntax import strip_comments
 from .normal import shape
 from .syntax import mentions, normalize_ws, reindent, rename, split_forall, tokens
 
@@ -475,8 +476,344 @@ def delete_decl(f: LeanFile, mv: Move):
     return f, set()
 
 
+_CONTROL_STEP_RE = re.compile(
+    r"^(?:intro|intros|rcases|obtain|cases|by_cases|induction|refine|refine'|apply|constructor|"
+    r"ext|funext|congr|suffices|calc|match|·|\||case)\b"
+)
+_LET_SET_RE = re.compile(r"^(?:let|set)\s+(«[^»]+»|[^\s(\[{⦃:=]+)")
+_SIMP_AT_RE = re.compile(r"^\s*simp(\s+only)?(\s+\[[^\n]+\])?\s+at\s+(\S+)\s*$")
+_MATHLIB_SIGNAL_TACTICS = {"linarith", "nlinarith", "ring", "positivity", "norm_num", "field_simp", "gcongr"}
+_COMPOUND_MATHLIB_CLOSERS = [
+    "field_simp\nring",
+    "field_simp\nlinarith",
+    "field_simp\nnlinarith",
+    "field_simp at *\nlinarith",
+    "field_simp at *\nnlinarith",
+]
+
+
+def _find_block(lines: list[str], path: str):
+    for b in iter_tactic_blocks(lines):
+        if b.path == path:
+            return b
+    return None
+
+
+def _count_ident_occurrences(text: str, name: str) -> int:
+    clean = strip_comments(text)
+    pat = re.compile(r"(?<![A-Za-z0-9_'.])" + re.escape(name) + r"(?![A-Za-z0-9_'])")
+    return len(pat.findall(clean))
+
+
+def _used_as_hyp_location(text: str, name: str) -> bool:
+    clean = strip_comments(text)
+    pat = re.compile(r"\b(?:at|clear|subst|cases|rcases|induction)\s+(?:[^\n,;]*\s+)?" + re.escape(name) + r"(?![A-Za-z0-9_'])")
+    return bool(pat.search(clean))
+
+
+def _inline_rhs_expr(proof_text: str) -> str | None:
+    p = proof_text.strip()
+    if not p:
+        return None
+    if not re.match(r"by\b", p):
+        if "\n" in p or len(tokens(p)) > 16:
+            return None
+        if re.fullmatch(r"[A-Za-z0-9_'.]+|\([^()]+\)", p):
+            return p
+        return f"({p})"
+    pl = [l.strip() for l in proof_to_lines(p, 0) if l.strip()]
+    if not (1 <= len(pl) <= 2):
+        return None
+    if any(l.startswith("·") or l.startswith("|") or l.startswith("have ") or l.startswith("let ") for l in pl):
+        return None
+    joined = "; ".join(pl)
+    if len(tokens(joined)) > 10:
+        return None
+    return f"(by {joined})"
+
+
+def delete_step(f: LeanFile, mv: Move):
+    """Delete a redundant non-final tactic step inside any tactic block or bullet branch."""
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    b = _find_block(lines, mv.args["block"])
+    if b is None:
+        return None
+    steps = parse_tactic_steps(b.lines)
+    k = mv.args["step"]
+    if k >= len(steps) - 1:
+        return None
+    st = steps[k]
+    new_sub = b.lines[: st.start] + b.lines[st.end :]
+    if not any(l.strip() for l in new_sub):
+        return None
+    d.set_tactic_lines(b.replace(new_sub))
+    return f, {d.name}
+
+
+def inline_have(f: LeanFile, mv: Move):
+    """Inline a single-use typed or untyped `have` (or fuse `have; simp at; exact` into `simpa`)."""
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    b = _find_block(lines, mv.args["block"])
+    if b is None:
+        return None
+    steps = parse_tactic_steps(b.lines)
+    k = mv.args["step"]
+    mode = mv.args.get("mode", "term")
+    if k >= len(steps) - 1:
+        return None
+    st = steps[k]
+    ah = parse_any_have(st)
+    if ah is None or ah.binders:
+        return None
+    pad = " " * st.indent
+
+    if mode == "simpa":
+        if k + 2 != len(steps) - 1:
+            return None
+        rhs = ah.proof.strip()
+        if re.match(r"by\b", rhs) or "\n" in rhs:
+            return None
+        sm = _SIMP_AT_RE.match(strip_comments(steps[k + 1].text))
+        if not sm or sm.group(3) != ah.name:
+            return None
+        if strip_comments(steps[k + 2].text).strip() != f"exact {ah.name}":
+            return None
+        only_part = sm.group(1) or ""
+        list_part = sm.group(2) or ""
+        fused = [f"{pad}simpa{only_part}{list_part} using {rhs}"]
+        new_sub = b.lines[: st.start] + fused + b.lines[steps[k + 2].end :]
+        d.set_tactic_lines(b.replace(new_sub))
+        return f, {d.name}
+
+    if mode == "exact":
+        if k + 1 != len(steps) - 1:
+            return None
+        if strip_comments(steps[k + 1].text).strip() != f"exact {ah.name}":
+            return None
+        rhs = ah.proof.strip()
+        if re.match(r"by\b", rhs):
+            repl_lines = proof_to_lines(rhs, st.indent)
+        elif "\n" not in rhs:
+            repl_lines = [f"{pad}exact {rhs}"]
+        else:
+            return None
+        new_sub = b.lines[: st.start] + repl_lines + b.lines[steps[k + 1].end :]
+        d.set_tactic_lines(b.replace(new_sub))
+        return f, {d.name}
+
+    # mode == "term"
+    if ah.anonymous:
+        return None
+    tail_lines = b.lines[st.end :]
+    tail_text = "\n".join(tail_lines)
+    if _count_ident_occurrences(tail_text, ah.name) != 1:
+        return None
+    if _used_as_hyp_location(tail_text, ah.name):
+        return None
+    expr = _inline_rhs_expr(ah.proof)
+    if expr is None:
+        return None
+    pat = re.compile(r"(?<![A-Za-z0-9_'.])" + re.escape(ah.name) + r"(?![A-Za-z0-9_'])")
+    replaced_once = False
+    new_tail: list[str] = []
+    for ln in tail_lines:
+        if not replaced_once and pat.search(strip_comments(ln)):
+            ln2, cnt = pat.subn(lambda _m: expr, ln, count=1)
+            if cnt == 1:
+                replaced_once = True
+                new_tail.append(ln2)
+                continue
+        new_tail.append(ln)
+    if not replaced_once:
+        return None
+    new_sub = b.lines[: st.start] + new_tail
+    d.set_tactic_lines(b.replace(new_sub))
+    return f, {d.name}
+
+
+def automate_branch_have(f: LeanFile, mv: Move):
+    """Replace the proof of a nested typed `have` inside a bullet/arm block with `by <tactic>`."""
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    b = _find_block(lines, mv.args["block"])
+    if b is None or b.path == "root":
+        return None
+    steps = parse_tactic_steps(b.lines)
+    k = mv.args["step"]
+    if k >= len(steps):
+        return None
+    ah = parse_any_have(steps[k])
+    if ah is None or ah.type is None:
+        return None
+    tac = mv.args["tactic"]
+    if normalize_ws(ah.proof) == normalize_ws("by " + tac):
+        return None
+    btxt = (" " + " ".join(x.text for x in ah.binders)) if ah.binders else ""
+    ntxt = "" if ah.anonymous else (" " + ah.name)
+    new_line = f"{' ' * ah.indent}have{ntxt}{btxt} : {ah.type} := by {tac}"
+    new_sub = b.lines[: steps[k].start] + [new_line] + b.lines[steps[k].end :]
+    d.set_tactic_lines(b.replace(new_sub))
+    return f, {d.name}
+
+
+def collapse_suffix(f: LeanFile, mv: Move):
+    """Contract a contiguous suffix of a tactic block or bullet branch into a compact closer."""
+    d = f.get(mv.target)
+    lines = d.tactic_lines() if d else None
+    if lines is None:
+        return None
+    b = _find_block(lines, mv.args["block"])
+    if b is None:
+        return None
+    steps = parse_tactic_steps(b.lines)
+    k = mv.args["start_step"]
+    if k >= len(steps):
+        return None
+    closer = mv.args["closer"]
+    pad = " " * steps[k].indent
+    closer_lines = [pad + cl.strip() for cl in closer.split("\n") if cl.strip()]
+    old_slice = b.lines[steps[k].start :]
+    if normalize_ws("\n".join(old_slice)) == normalize_ws("\n".join(closer_lines)):
+        return None
+    new_sub = b.lines[: steps[k].start] + closer_lines
+    d.set_tactic_lines(b.replace(new_sub))
+    return f, {d.name}
+
+
+_SUFFIX_SKIP_TACTICS = {"rfl", "decide", "trivial", "exact?"}
+_EQ_ONLY_CLOSERS = {"ring", "abel", "field_simp\nring"}
+_INEQ_ONLY_CLOSERS = {
+    "linarith", "nlinarith", "positivity", "gcongr",
+    "field_simp\nlinarith", "field_simp\nnlinarith",
+    "field_simp at *\nlinarith", "field_simp at *\nnlinarith",
+}
+_BRANCHING_IN_SUFFIX_RE = re.compile(
+    r"^\s*(?:rcases|by_cases|induction|cases|refine|refine'|intro|intros|constructor|·|\||case)\b",
+    flags=re.M,
+)
+
+
+def _filter_closers_for_tail(closers: list[str], last_step_text: str, decl_has_nat_int: bool) -> list[str]:
+    last_clean = strip_comments(last_step_text).strip()
+    is_eq_end = last_clean.startswith(("ring", "abel", "rfl"))
+    is_ineq_end = last_clean.startswith(("linarith", "nlinarith", "positivity", "gcongr", "omega"))
+    filtered = []
+    for cl in closers:
+        if cl == "omega" and not decl_has_nat_int:
+            continue
+        if is_eq_end and cl in _INEQ_ONLY_CLOSERS:
+            continue
+        if is_ineq_end and cl in _EQ_ONLY_CLOSERS:
+            continue
+        filtered.append(cl)
+    return filtered
+
+
+def _enumerate_block_moves(d_name: str, lines: list[str], tactics: list[str], decl_sig_body: str = "") -> list[Move]:
+    """Enumerate high-hit-rate branch-recursive `delete_step`, `inline_have`, `automate_branch_have`, and leaf `collapse_suffix` moves."""
+    out: list[Move] = []
+    has_mathlib = bool(_MATHLIB_SIGNAL_TACTICS.intersection(tactics))
+    decl_has_nat_int = any(w in decl_sig_body for w in ("Nat", "Int", "Fin", "List", "ℕ", "ℤ")) or not has_mathlib
+    closers = [t for t in tactics if t not in _SUFFIX_SKIP_TACTICS]
+    if has_mathlib:
+        if "gcongr" not in closers:
+            closers.append("gcongr")
+        for cc in _COMPOUND_MATHLIB_CLOSERS:
+            if cc not in closers:
+                closers.append(cc)
+
+    for b in iter_tactic_blocks(lines):
+        steps = parse_tactic_steps(b.lines)
+        m = len(steps)
+        if not steps:
+            continue
+
+        # 1. Nested typed have automation inside · bullets and | / case arms
+        if b.path != "root":
+            for i, st in enumerate(steps):
+                ah = parse_any_have(st)
+                if ah is not None and ah.type is not None and not is_automated(ah.proof, tactics):
+                    h_closers = _filter_closers_for_tail(tactics, ah.proof, decl_has_nat_int)
+                    for t in h_closers:
+                        out.append(Move("automate_branch_have", d_name, {"block": b.path, "step": i, "tactic": t}))
+
+        if m < 2:
+            continue
+
+        # 2. Dead binding deletion (unused have / let / set) & single-use have fusion
+        for i in range(m - 1):
+            st = steps[i]
+            clean_st = strip_comments(st.text).lstrip()
+            ah = parse_any_have(st)
+            tail_text = "\n".join(b.lines[st.end :])
+
+            if ah is not None:
+                is_root_typed = (b.path == "root" and ah.type is not None)
+                used_below = (not ah.anonymous) and mentions(tail_text, ah.name)
+                if not is_root_typed and not used_below:
+                    out.append(Move("delete_step", d_name, {"block": b.path, "step": i}))
+            else:
+                lm = _LET_SET_RE.match(clean_st)
+                if lm and not mentions(tail_text, lm.group(1)):
+                    out.append(Move("delete_step", d_name, {"block": b.path, "step": i}))
+
+            if ah is not None and not ah.binders and not ALIAS_RE.match(st.text):
+                if i + 2 == m - 1 and not re.match(r"by\b", ah.proof.strip()) and "\n" not in ah.proof.strip():
+                    sm = _SIMP_AT_RE.match(strip_comments(steps[i + 1].text))
+                    if sm and sm.group(3) == ah.name and strip_comments(steps[i + 2].text).strip() == f"exact {ah.name}":
+                        out.append(Move("inline_have", d_name, {"block": b.path, "step": i, "mode": "simpa"}))
+                if i + 1 == m - 1 and strip_comments(steps[i + 1].text).strip() == f"exact {ah.name}":
+                    out.append(Move("inline_have", d_name, {"block": b.path, "step": i, "mode": "exact"}))
+                if not ah.anonymous and _count_ident_occurrences(tail_text, ah.name) == 1:
+                    is_short_witness = (ah.type is None) or (b.path != "root") or (len(tokens(ah.proof)) <= 6 and not ah.proof.lstrip().startswith("by\n"))
+                    if is_short_witness and not _used_as_hyp_location(tail_text, ah.name) and _inline_rhs_expr(ah.proof) is not None:
+                        out.append(Move("inline_have", d_name, {"block": b.path, "step": i, "mode": "term"}))
+
+        # 3. Leaf-block algebraic/analytic tail contraction (`collapse_suffix`)
+        tail_closers = _filter_closers_for_tail(closers, steps[-1].text, decl_has_nat_int)
+
+        if b.path == "root" and 2 <= m <= 6 and has_mathlib:
+            whole_text = "\n".join(b.lines)
+            if not _BRANCHING_IN_SUFFIX_RE.search(strip_comments(whole_text)):
+                root_toks = len(tokens(whole_text))
+                for cl in [c for c in _COMPOUND_MATHLIB_CLOSERS if c in tail_closers]:
+                    if root_toks >= len(tokens(cl)) + 5:
+                        out.append(Move("collapse_suffix", d_name, {"block": "root", "start_step": 0, "closer": cl}))
+
+        if m >= 3:
+            start_min = max(0 if b.path != "root" else 1, m - 6)
+            for k in range(start_min, m - 1):
+                suf_lines = b.lines[steps[k].start :]
+                suf_text = "\n".join(suf_lines)
+                if _BRANCHING_IN_SUFFIX_RE.search(strip_comments(suf_text)):
+                    continue
+                if k > 0 and strip_comments(steps[k - 1].text).rstrip().endswith(("with", "=>", "?-")):
+                    continue
+                if not has_mathlib and b.path == "root" and any(re.match(r"\s*have\b", ln) and ":" in ln for ln in suf_lines):
+                    continue
+                old_toks = len(tokens(suf_text))
+                if old_toks < 8:
+                    continue
+                for cl in tail_closers:
+                    if old_toks >= len(tokens(cl)) + 5:
+                        out.append(Move("collapse_suffix", d_name, {"block": b.path, "start_step": k, "closer": cl}))
+
+    return out
+
 APPLY = {
     "delete_decl": delete_decl,
+    "delete_step": delete_step,
+    "inline_have": inline_have,
+    "automate_branch_have": automate_branch_have,
+    "collapse_suffix": collapse_suffix,
     "generalize": generalize,
     "unalias": unalias,
     "extract_have": extract_have,
@@ -532,6 +869,7 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
                         moves.append(Move("generalize", d.name, {"haves": idx, "hyps": hyps, "bridge": bridge}))
             for k, _al in enumerate(_aliases(lines)):
                 moves.append(Move("unalias", d.name, {"alias": k}))
+            moves.extend(_enumerate_block_moves(d.name, lines, tactics, d.signature + ' ' + d.body))
     keys: dict[str, str] = {}
     for d in decls:
         key = d.statement_key()

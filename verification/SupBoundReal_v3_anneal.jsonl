@@ -1,0 +1,8 @@
+{"event": "polish", "move": "delete_have(sq_le_of_forall_scale,have=0)", "dE": -13.0, "E": 1411.5}
+{"event": "polish", "move": "delete_have(sqrt_radial_weight,have=0)", "dE": -13.0, "E": 1398.5}
+{"event": "polish", "move": "inline_have(le_half_weighted,block=root,mode=term,step=0)", "dE": -11.0, "E": 1387.5}
+{"event": "polish", "move": "inline_have(sq_le_of_forall_scale,block=root.b0.b0,mode=term,step=3)", "dE": -10.0, "E": 1377.5}
+{"event": "polish", "move": "inline_have(sq_le_of_forall_scale,block=root.b0.b0,mode=term,step=3)", "dE": -10.0, "E": 1367.5}
+{"event": "polish", "move": "inline_have(sq_le_of_forall_t,block=root.b0,mode=term,step=0)", "dE": -9.0, "E": 1358.5}
+{"event": "polish", "move": "inline_have(sq_le_of_forall_t,block=root.b1,mode=term,step=1)", "dE": -9.0, "E": 1349.5}
+{"event": "polish", "move": "collapse_suffix(sq_le_of_forall_t,block=root.b0,closer=field_simp at *\nlinarith,start_step=1)", "dE": -69.5, "E": 1280.0}

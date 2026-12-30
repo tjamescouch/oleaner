@@ -1,0 +1,44 @@
+--- a/lean/Breakdown/Uniqueness/RegAprioriAuxMildPart2.lean
++++ b/lean/Breakdown/Uniqueness/RegAprioriAuxMildPart2.lean
+@@ -17,13 +17,12 @@
+     ∫⁻ ξ, (∫⁻ s, h s ξ ∂μ) ^ 2 ∂ν ≤ (∫⁻ s, (∫⁻ ξ, h s ξ ^ 2 ∂ν) ^ (1 / 2 : ℝ) ∂μ) ^ 2 := by
+   set G : β → ℝ≥0∞ := fun ξ => ∫⁻ s, h s ξ ∂μ with hGdef
+   set R := ∫⁻ s, (∫⁻ ξ, h s ξ ^ 2 ∂ν) ^ (1 / 2 : ℝ) ∂μ with hRdef
+-  have hG : AEMeasurable G ν := hh.lintegral_prod_left'
+   have hsec : ∀ᵐ s ∂μ, AEMeasurable (h s) ν := by
+     filter_upwards [hh.aestronglyMeasurable.prodMk_left] with s hs using hs.aemeasurable
+   set Φ : ℕ → β → ℝ≥0∞ := fun n ξ =>
+     (spanningSets ν n).indicator (fun ξ => min (G ξ) (n : ℝ≥0∞)) ξ with hΦdef
+   have hΦm : ∀ n, AEMeasurable (Φ n) ν := fun n =>
+-    (hG.min aemeasurable_const).indicator (measurableSet_spanningSets ν n)
++    (hh.lintegral_prod_left'.min aemeasurable_const).indicator (measurableSet_spanningSets ν n)
+   have hΦG : ∀ n ξ, Φ n ξ ≤ G ξ := by
+     intro n ξ
+     by_cases hξ : ξ ∈ spanningSets ν n
+@@ -99,6 +98,9 @@
+         lintegral_iSup' (fun n => (hΦm n).pow_const 2) (ae_of_all _ hmono)
+     _ ≤ R ^ 2 := iSup_le hle
+ 
++theorem hsq : ∀ x y : ℝ≥0∞, (x ^ (1 / 2 : ℝ) * y) ^ 2 = x * y ^ 2 := fun x y => by
++  rw [mul_pow, rpow_half_sq]
++
+ theorem lintegral_weighted_add_lintegral_sq_le {β : Type*} [MeasurableSpace β] {ν : Measure β}
+     [SigmaFinite ν] {S : Set ℝ} {w a : β → ℝ≥0∞}
+     {g : ℝ → β → ℝ≥0∞} (hw : Measurable w) (ha : AEMeasurable a ν)
+@@ -113,15 +115,12 @@
+   have hA : AEMeasurable A ν := hwm.aemeasurable.mul ha
+   have hh : AEMeasurable (Function.uncurry h) ((volume.restrict S).prod ν) :=
+     (hwm.comp measurable_snd).aemeasurable.mul hg
+-  have hH : AEMeasurable H ν := hh.lintegral_prod_left'
+-  have hsq : ∀ x y : ℝ≥0∞, (x ^ (1 / 2 : ℝ) * y) ^ 2 = x * y ^ 2 := fun x y => by
+-    rw [mul_pow, rpow_half_sq]
+   have h1 : ∫⁻ ξ, w ξ * (a ξ + ∫⁻ s in S, g s ξ) ^ 2 ∂ν ≤ ∫⁻ ξ, (A ξ + H ξ) ^ 2 ∂ν := by
+     refine lintegral_mono fun ξ => ?_
+     rw [← hsq, mul_add]
+     gcongr
+     exact lintegral_const_mul_le _ _
+-  have h2 := ENNReal.lintegral_Lp_add_le hA hH (p := 2) (by norm_num)
++  have h2 := ENNReal.lintegral_Lp_add_le hA hh.lintegral_prod_left' (p := 2) (by norm_num)
+   simp only [Pi.add_apply, ENNReal.rpow_two] at h2
+   have h3 : (∫⁻ ξ, H ξ ^ 2 ∂ν) ^ (1 / 2 : ℝ) ≤ ∫⁻ s in S, (∫⁻ ξ, w ξ * g s ξ ^ 2 ∂ν) ^ (1 / 2 : ℝ) := by
+     have := lintegral_sq_lintegral_le hh

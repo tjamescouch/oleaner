@@ -406,6 +406,184 @@ def _parse_have(text: str, start: int, end: int, base: int) -> Have | None:
     return Have(start, end, base, name, anonymous, binders, rest[1:].strip(), proof)
 
 
+@dataclass
+class TacticStep:
+    start: int            # start line index within block_lines
+    end: int              # one past last line index within block_lines
+    indent: int
+    text: str             # joined raw lines[start:end]
+
+
+@dataclass
+class AnyHave:
+    start: int
+    end: int
+    indent: int
+    name: str             # "this" if anonymous
+    anonymous: bool
+    binders: list[Binder]
+    type: str | None      # None for untyped `have h := rhs`
+    proof: str            # raw rhs after ':='
+
+
+@dataclass
+class TacticBlock:
+    path: str
+    lines: list[str]
+    replace: object       # Callable[[list[str]], list[str]] returning updated root lines
+
+
+BULLET_LINE_RE = re.compile(r"^(\s*)(·)\s+(.*)$")
+ARM_HEADER_RE = re.compile(r"^(\s*)(?:\|\s+.*=>|case\s+.*=>)\s*$")
+
+
+def parse_tactic_steps(lines: list[str]) -> list[TacticStep]:
+    """Partition a tactic block into top-level logical steps at its base indent."""
+    nonblank = [l for l in lines if l.strip()]
+    if not nonblank:
+        return []
+    base = min(indent_of(l) for l in nonblank)
+    steps: list[TacticStep] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        if not lines[i].strip():
+            i += 1
+            continue
+        if indent_of(lines[i]) == base:
+            j = i + 1
+            has_with = strip_comments(lines[i]).rstrip().endswith("with")
+            while j < n and (
+                not lines[j].strip()
+                or indent_of(lines[j]) > base
+                or (has_with and indent_of(lines[j]) == base and lines[j].lstrip().startswith("| "))
+            ):
+                j += 1
+            while j > i + 1 and not lines[j - 1].strip():
+                j -= 1
+            steps.append(TacticStep(i, j, base, "\n".join(lines[i:j])))
+            i = j
+        else:
+            i += 1
+    return steps
+
+
+def parse_any_have(step: TacticStep) -> AnyHave | None:
+    """Parse either a typed `have h : T := rhs` or untyped `have h := rhs` step."""
+    st = step.text.lstrip()
+    if not re.match(r"have\b", st):
+        return None
+    s = st[len("have"):]
+    assign = find_top_level(s, ":=")
+    if assign < 0:
+        return None
+    left, proof = s[:assign].strip(), s[assign + 2 :]
+    if not left:
+        return AnyHave(step.start, step.end, step.indent, "this", True, [], None, proof)
+    if left.startswith(":"):
+        return AnyHave(step.start, step.end, step.indent, "this", True, [], left[1:].strip(), proof)
+    m = re.match(r"(«[^»]+»|[^\s(\[{⦃:⟨]+)", left)
+    if not m:
+        return None
+    name = m.group(1)
+    rest_after = left[m.end():].strip()
+    if not rest_after:
+        return AnyHave(step.start, step.end, step.indent, name, False, [], None, proof)
+    try:
+        binders, rest = parse_binders(left[m.end():])
+    except ValueError:
+        return None
+    rest = rest.strip()
+    if not rest:
+        return AnyHave(step.start, step.end, step.indent, name, False, binders, None, proof)
+    if rest.startswith(":"):
+        return AnyHave(step.start, step.end, step.indent, name, False, binders, rest[1:].strip(), proof)
+    return None
+
+
+def iter_tactic_blocks(root_lines: list[str], max_blocks: int = 64) -> list[TacticBlock]:
+    """Yield the root tactic block plus nested `·` bullet branches, `| pat =>` / `case` arms,
+    and multi-line `have ... := by` subblocks, each with a pure `replace(new_sub_lines)` closure."""
+    out: list[TacticBlock] = []
+
+    def visit(cur_lines: list[str], path: str, apply_to_root) -> None:
+        if len(out) >= max_blocks:
+            return
+        nonblank = [l for l in cur_lines if l.strip()]
+        if not nonblank:
+            return
+        out.append(TacticBlock(path, cur_lines, apply_to_root))
+        base = min(indent_of(l) for l in nonblank)
+        n = len(cur_lines)
+        i = 0
+        b_idx = 0
+        while i < n and len(out) < max_blocks:
+            line = cur_lines[i]
+            if not line.strip():
+                i += 1
+                continue
+            bm = BULLET_LINE_RE.match(line)
+            if bm and len(bm.group(1)) == base:
+                lead_ws, _dot, first_rest = bm.group(1), bm.group(2), bm.group(3)
+                j = i + 1
+                while j < n and (not cur_lines[j].strip() or indent_of(cur_lines[j]) > base):
+                    j += 1
+                while j > i + 1 and not cur_lines[j - 1].strip():
+                    j -= 1
+                inner_pad = lead_ws + "  "
+                if first_rest.strip():
+                    sub_lines = [inner_pad + first_rest] + list(cur_lines[i + 1 : j])
+                else:
+                    sub_lines = list(cur_lines[i + 1 : j])
+
+                def make_bullet_replacer(s_i=i, s_j=j, l_ws=lead_ws, i_pad=inner_pad):
+                    def _rep(new_sub: list[str]) -> list[str]:
+                        cleaned = [l for l in new_sub if l.strip()]
+                        if not cleaned:
+                            return cur_lines
+                        first = cleaned[0]
+                        if first.startswith(i_pad):
+                            bullet_first = l_ws + "· " + first[len(i_pad):]
+                        else:
+                            bullet_first = l_ws + "· " + first.lstrip()
+                        rebuilt = list(cur_lines[:s_i]) + [bullet_first] + cleaned[1:] + list(cur_lines[s_j:])
+                        return apply_to_root(rebuilt)
+                    return _rep
+
+                if sub_lines:
+                    visit(sub_lines, f"{path}.b{b_idx}", make_bullet_replacer())
+                    b_idx += 1
+                i = j
+                continue
+
+            am = ARM_HEADER_RE.match(strip_comments(line).rstrip())
+            if am and indent_of(line) == base:
+                j = i + 1
+                while j < n and (not cur_lines[j].strip() or indent_of(cur_lines[j]) > base):
+                    j += 1
+                while j > i + 1 and not cur_lines[j - 1].strip():
+                    j -= 1
+                sub_lines = list(cur_lines[i + 1 : j])
+                if any(l.strip() for l in sub_lines):
+                    def make_arm_replacer(s_i=i, s_j=j):
+                        def _rep(new_sub: list[str]) -> list[str]:
+                            cleaned = [l for l in new_sub if l.strip()]
+                            if not cleaned:
+                                return cur_lines
+                            rebuilt = list(cur_lines[: s_i + 1]) + cleaned + list(cur_lines[s_j:])
+                            return apply_to_root(rebuilt)
+                        return _rep
+                    visit(sub_lines, f"{path}.a{b_idx}", make_arm_replacer())
+                    b_idx += 1
+                i = j
+                continue
+
+            i += 1
+
+    visit(root_lines, "root", lambda x: x)
+    return out
+
+
 def iter_have_depths(lines: list[str], depth: int = 0):
     """Yield (have, depth) for all haves, recursing into tactic-mode have proofs."""
     for h in parse_haves(lines):
@@ -533,17 +711,31 @@ class LeanFile:
                 return i
         raise KeyError(name)
 
+    def _decl_ident_set(self, d: Decl) -> frozenset[str]:
+        cache_key = (d.signature, d.body)
+        cached = getattr(d, '_ident_cache', None)
+        if cached is not None and cached[0] == cache_key:
+            return cached[1]
+        clean = strip_comments(d.signature + ' ' + d.body)
+        iset = frozenset(re.findall(r"«[^»]+»|[A-Za-z_][A-Za-z0-9_']*", clean))
+        object.__setattr__(d, '_ident_cache', (cache_key, iset))
+        return iset
+
     def users(self, name: str) -> list[Decl]:
-        return [d for d in self.decls() if d.name != name and mentions(d.signature + d.body, name)]
+        out: list[Decl] = []
+        for d in self.decls():
+            if d.name != name and name in self._decl_ident_set(d) and mentions(d.signature + d.body, name):
+                out.append(d)
+        return out
 
     def mentioned_anywhere(self, name: str, exclude: str | None = None) -> bool:
         for c in self.chunks:
             if isinstance(c, Decl):
                 if c.name in (name, exclude):
                     continue
-                if mentions(c.signature + c.body, name):
+                if name in self._decl_ident_set(c) and mentions(c.signature + c.body, name):
                     return True
-            elif mentions(c, name):
+            elif name in c and mentions(c, name):
                 return True
         return False
 

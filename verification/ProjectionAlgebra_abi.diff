@@ -1,0 +1,36 @@
+--- a/lean/Breakdown/Spectral/ProjectionAlgebra.lean
++++ b/lean/Breakdown/Spectral/ProjectionAlgebra.lean
+@@ -7,11 +7,10 @@
+ private theorem tendsto_bound_prod {K r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ < r₂) :
+     Filter.Tendsto (fun n : ℕ => K * r₁ ^ n * (K * r₂⁻¹ ^ n)) Filter.atTop (nhds 0) := by
+   have hr₂ : 0 < r₂ := lt_of_le_of_lt h0 h12
+-  have hq0 : 0 ≤ r₁ * r₂⁻¹ := mul_nonneg h0 (inv_nonneg.mpr hr₂.le)
+   have hq1 : r₁ * r₂⁻¹ < 1 := by
+     rw [← div_eq_mul_inv]
+     exact (div_lt_one hr₂).mpr h12
+-  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).const_mul (K * K)
++  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (mul_nonneg h0 (inv_nonneg.mpr hr₂.le)) hq1).const_mul (K * K)
+   rw [mul_zero] at h
+   refine h.congr (fun n => ?_)
+   rw [mul_pow]
+@@ -36,9 +35,7 @@
+     calc ‖T ^ n * Q * B n‖ ≤ ‖T ^ n * Q‖ * ‖B n‖ := norm_mul_le _ _
+       _ ≤ K * r₁ ^ n * (K * r₂⁻¹ ^ n) :=
+         mul_le_mul (hs n) (hu n) (norm_nonneg _) ((norm_nonneg _).trans (hs n))
+-  have h := ge_of_tendsto' (tendsto_bound_prod (K := K) h0 h12) key
+-  have hz : Q - Q * Q = 0 := norm_le_zero_iff.mp h
+-  exact (sub_eq_zero.mp hz).symm
++  exact (sub_eq_zero.mp (norm_le_zero_iff.mp (ge_of_tendsto' (tendsto_bound_prod (K := K) h0 h12) key))).symm
+ 
+ variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+ 
+@@ -89,8 +86,7 @@
+         mul_le_mul (hs n) (mul_le_mul_of_nonneg_right (hu n) (norm_nonneg _))
+           (mul_nonneg (norm_nonneg _) (norm_nonneg _)) ((norm_nonneg _).trans (hs n))
+       _ = K * r₁ ^ n * (K * r₂⁻¹ ^ n) * ‖y‖ := by ring
+-  have hy : U y = U (Q y) + U (y - Q y) := by
+-    rw [← map_add, add_sub_cancel]
++  have hy : U y = U (Q y) + U (y - Q y) := by norm_num
+   rw [hy, map_add, hb, add_zero]
+   exact sub_eq_zero.mp ha
+ 

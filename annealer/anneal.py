@@ -235,19 +235,24 @@ class Annealer:
         while improved and calls < self.cfg.polish_budget:
             improved = False
             moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
-            self.rng.shuffle(moves)
+            cur_eb = energy(state, self.cfg)
+            scored_cands = []
             for mv in moves:
-                if calls >= self.cfg.polish_budget:
-                    break
                 res = mv.apply(state)
                 if res is None:
                     continue
                 cand, _ = res
-                E2 = energy(cand, self.cfg).total
+                eb2 = energy(cand, self.cfg)
+                E2 = eb2.total
                 if E2 >= E - 1e-9:
                     continue          # only strict improvements; skip the kernel call
                 if check_invariants(self.orig, cand, self.target, self.cfg):
                     continue
+                scored_cands.append((E2, mv, cand))
+            scored_cands.sort(key=lambda item: (0 if item[1].kind in {"delete_have","delete_step","inline_have","unalias","dedup","delete_decl"} else (1 if item[1].kind != "automate_decl" else 2), item[0]))
+            for E2, mv, cand in scored_cands:
+                if calls >= self.cfg.polish_budget:
+                    break
                 calls += 1
                 if self.checker.check(cand.render()).ok:
                     self._emit({"event": "polish", "move": mv.describe(), "dE": round(E2 - E, 2), "E": round(E2, 2)})

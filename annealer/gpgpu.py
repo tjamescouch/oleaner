@@ -1238,6 +1238,8 @@ def run_prefilter_candidates(
     return cls(val, (rec,))
 
 
+B_CAP_FOR_CPU_CJIT = 96
+
 def run_score_and_select_batch(
     cand_features: np.ndarray,
     cfg: Config,

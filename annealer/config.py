@@ -13,7 +13,7 @@ CORE_TACTICS = ["rfl", "decide", "omega", "simp", "simp_all", "trivial"]
 DEFAULT_AUTOMATION_COST = {
     "rfl": 0.0, "trivial": 0.5, "decide": 1.0, "omega": 1.0, "simp": 2.0,
     "simp_all": 3.0, "linarith": 2.0, "norm_num": 2.0, "positivity": 2.0,
-    "aesop": 6.0, "ring": 1.5, "nlinarith": 4.0, "exact?": 50.0,
+    "aesop": 6.0, "ring": 1.5, "field_simp": 1.5, "gcongr": 1.5, "nlinarith": 4.0, "exact?": 50.0,
 }
 
 
