@@ -12,20 +12,234 @@ import re
 from dataclasses import dataclass, field
 
 from .syntax import (
+    CLOSE,
+    OPEN,
     Binder,
+    _skip_block_comment,
+    _skip_string,
     find_top_level,
     indent_of,
+    match_bracket,
     mentions,
     normalize_ws,
     parse_binders,
     reindent,
+    strip_comments,
 )
 
+KW_RE = re.compile(r"(?P<kw>theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b")
+MOD_RE = re.compile(r"(?:private|protected|noncomputable|partial|unsafe|scoped|local|nonrec)\b")
+# Note: `set_option ... in` is intentionally left as a non-theorem chunk so `Config.forbidden`
+# (`set_option`) never flags pre-existing file-level options inside `Decl.prefix`.
+IN_CMD_LINE_RE = re.compile(
+    r"^(?:open|omit|include|attribute|(?:local|scoped)\s+(?:attribute|instance|notation|syntax|macro))\b.*\bin\s*$"
+)
+DECL_START_AFTER_PREFIX_RE = re.compile(
+    r"^[ \t]*(?:/--|@\[|(?:open|omit|include|attribute)\b.*\bin\s*$|"
+    r"(?:(?:private|protected|noncomputable|partial|unsafe|scoped|local|nonrec)\s+)*"
+    r"(?:theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b)"
+)
 DECL_RE = re.compile(
-    r"^(?P<prefix>(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe)\s+)*)"
+    r"^(?P<prefix>(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|scoped|local|nonrec)\s+)*)"
     r"(?P<kw>theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b"
 )
 MUTABLE_KW = {"theorem", "lemma"}
+
+
+def _update_block_depth(line: str, depth: int) -> int:
+    """Advance nested `/- ... -/` block comment depth across a single line."""
+    i = 0
+    n = len(line)
+    while i < n:
+        if depth > 0:
+            if line[i : i + 2] == "/-":
+                depth += 1
+                i += 2
+            elif line[i : i + 2] == "-/":
+                depth -= 1
+                i += 2
+            else:
+                i += 1
+        else:
+            if line[i] == '"':
+                i = _skip_string(line, i)
+            elif line[i : i + 2] == "--":
+                break
+            elif line[i : i + 2] == "/-":
+                depth += 1
+                i += 2
+            else:
+                i += 1
+    return depth
+
+
+def _consume_prefix_tokens(seg: str, allow_modifiers: bool) -> int:
+    """Consume leading comments, docstrings, `@[...]` attributes, `... in` commands,
+    and (if allow_modifiers) declaration modifiers. Returns index reached."""
+    i = 0
+    n = len(seg)
+    while i < n:
+        if seg[i].isspace():
+            i += 1
+            continue
+        if seg[i : i + 2] == "--":
+            nl = seg.find("\n", i + 2)
+            i = n if nl < 0 else nl + 1
+            continue
+        if seg[i : i + 2] == "/-":
+            i = _skip_block_comment(seg, i)
+            continue
+        if seg[i : i + 2] == "@[":
+            try:
+                close = match_bracket(seg, i + 1)
+                i = close + 1
+                continue
+            except ValueError:
+                break
+        line_end = seg.find("\n", i)
+        raw_line = seg[i:] if line_end < 0 else seg[i:line_end]
+        clean_line = strip_comments(raw_line).strip()
+        if IN_CMD_LINE_RE.match(clean_line):
+            i = n if line_end < 0 else line_end + 1
+            continue
+        if allow_modifiers:
+            m = MOD_RE.match(seg, i)
+            if m and (m.end() == n or seg[m.end()].isspace()):
+                i = m.end()
+                continue
+        break
+    return i
+
+
+def _is_standalone_decl_prefix(seg: str) -> bool:
+    """True if `seg` consists solely of docstrings, `@[...]` attributes, or `<cmd> ... in` lines."""
+    st = seg.strip()
+    if not st:
+        return False
+    end = _consume_prefix_tokens(st, allow_modifiers=False)
+    if end != len(st):
+        return False
+    if "/--" in st or "@[" in st:
+        return True
+    for ln in strip_comments(st).splitlines():
+        if IN_CMD_LINE_RE.match(ln.strip()):
+            return True
+    return False
+
+
+def _find_eqn_compiler_split(rest: str) -> int:
+    """Return index of the `\n` immediately preceding the first top-level equation-compiler
+    clause (`\n  | pat => ...`) at bracket depth 0 outside `match ... with`, or -1 if none.
+
+    Stops scanning if a top-level `:=` is encountered first (standard `:=` declaration).
+    """
+    depth = 0
+    match_depth = 0
+    i = 0
+    n = len(rest)
+    last_nl = -1
+    at_line_start = False
+    while i < n:
+        if rest[i] == '"':
+            i = _skip_string(rest, i)
+            at_line_start = False
+            continue
+        if rest[i : i + 2] == "--":
+            nl = rest.find("\n", i + 2)
+            if nl < 0:
+                break
+            last_nl = nl
+            i = nl + 1
+            at_line_start = True
+            continue
+        if rest[i : i + 2] == "/-":
+            end = _skip_block_comment(rest, i)
+            sub = rest[i:end]
+            if "\n" in sub:
+                last_nl = i + sub.rfind("\n")
+                at_line_start = True
+            else:
+                at_line_start = False
+            i = end
+            continue
+        c = rest[i]
+        if c == "\n":
+            last_nl = i
+            at_line_start = True
+            i += 1
+            continue
+        if c in " \t\r":
+            i += 1
+            continue
+        if depth == 0 and rest.startswith(":=", i):
+            return -1
+        if c in OPEN:
+            depth += 1
+            at_line_start = False
+            i += 1
+            continue
+        if c in CLOSE:
+            depth = max(0, depth - 1)
+            at_line_start = False
+            i += 1
+            continue
+        if depth == 0:
+            if (
+                at_line_start
+                and c == "|"
+                and i + 1 < n
+                and rest[i + 1] in " \t"
+                and match_depth == 0
+                and last_nl >= 0
+            ):
+                # Confirm this `| pat =>` arm actually has a top-level `=>` before any `:=`
+                arrow = find_top_level(rest, "=>", i + 1)
+                colon_eq = find_top_level(rest, ":=", i + 1)
+                if arrow >= 0 and (colon_eq < 0 or arrow < colon_eq):
+                    return last_nl
+            if i == 0 or not (rest[i - 1].isalnum() or rest[i - 1] in "_'"):
+                km = re.match(r"[A-Za-z_][A-Za-z0-9_']*", rest[i:])
+                if km:
+                    if km.group(0) == "match":
+                        match_depth += 1
+                    i += len(km.group(0))
+                    at_line_start = False
+                    continue
+        at_line_start = False
+        i += 1
+    return -1
+
+
+def _has_top_level_where(body: str) -> bool:
+    """True if `body` contains a top-level `where` auxiliary definition block."""
+    clean = strip_comments(body)
+    depth = 0
+    i = 0
+    n = len(clean)
+    at_line_start = False
+    while i < n:
+        c = clean[i]
+        if c == '"':
+            i = _skip_string(clean, i)
+            at_line_start = False
+            continue
+        if c == "\n":
+            at_line_start = True
+            i += 1
+            continue
+        if c in " \t\r":
+            i += 1
+            continue
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth = max(0, depth - 1)
+        elif depth == 0 and at_line_start:
+            if clean.startswith("where", i) and (i + 5 == n or not (clean[i + 5].isalnum() or clean[i + 5] in "_'")):
+                return True
+        at_line_start = False
+        i += 1
+    return False
 
 
 @dataclass
@@ -51,13 +265,14 @@ class Have:
 
 @dataclass
 class Decl:
-    prefix: str           # doc comment / attributes / modifiers
+    prefix: str           # doc comment / attributes / `... in` commands / modifiers
     keyword: str
     name: str
-    signature: str        # raw text between name and ':=' (binders and ': type')
-    body: str             # raw text after ':=' with trailing whitespace stripped
+    signature: str        # raw text between name and ':=' (or before first eqn-compiler arm)
+    body: str             # raw text after ':=' (or eqn-compiler arms) with trailing ws stripped
     trail: str = "\n\n"   # trailing whitespace
     gap: str = " "        # whitespace between keyword and name
+    assign_sep: str = ":="  # ":=" for standard decls, "" for equation-compiler pattern-matching decls
 
     # ---- derived views -------------------------------------------------
     @property
@@ -76,7 +291,11 @@ class Decl:
         return normalize_ws(self.signature)
 
     def is_tactic(self) -> bool:
-        return self.body.lstrip().startswith("by")
+        if self.assign_sep != ":=":
+            return False
+        if _has_top_level_where(self.body):
+            return False
+        return strip_comments(self.body).lstrip().startswith("by") and self.body.lstrip().startswith("by")
 
     def tactic_lines(self) -> list[str] | None:
         """Body as a list of absolute-indented tactic lines (normalized)."""
@@ -85,20 +304,28 @@ class Decl:
         return proof_to_lines(self.body.strip(), 2)
 
     def set_tactic_lines(self, lines: list[str]) -> None:
+        if not self.assign_sep:
+            if not self.signature.endswith((" ", "\n", "\t")):
+                self.signature += " "
+            self.assign_sep = ":="
         self.body = " by\n" + "\n".join(lines)
 
     def set_body(self, text_after_assign: str) -> None:
+        if not self.assign_sep:
+            if not self.signature.endswith((" ", "\n", "\t")):
+                self.signature += " "
+            self.assign_sep = ":="
         self.body = text_after_assign.rstrip()
 
     def render(self) -> str:
-        return f"{self.prefix}{self.keyword}{self.gap}{self.name}{self.signature}:={self.body}{self.trail}"
+        return f"{self.prefix}{self.keyword}{self.gap}{self.name}{self.signature}{self.assign_sep}{self.body}{self.trail}"
 
     def text(self) -> str:
         return self.render()
 
 
 def proof_to_lines(proof: str, indent: int) -> list[str]:
-    """`by tac` / `by\\n  tac\\n  tac` -> tactic lines at `indent`."""
+    """`by tac` / `by\n  tac\n  tac` -> tactic lines at `indent`."""
     proof = proof.strip()
     assert proof.startswith("by")
     after = proof[2:]
@@ -142,7 +369,6 @@ def parse_haves(lines: list[str]) -> list[Have]:
             j = i + 1
             while j < len(lines) and (not lines[j].strip() or indent_of(lines[j]) > base):
                 j += 1
-            # don't swallow trailing blank lines
             while j > i + 1 and not lines[j - 1].strip():
                 j -= 1
             h = _parse_have("\n".join(lines[i:j]), i, j, base)
@@ -166,14 +392,17 @@ def _parse_have(text: str, start: int, end: int, base: int) -> Have | None:
         name, rest = "this", left
         binders = []
     else:
-        m = re.match(r"([^\s(\[{⦃:]+)", left)
+        m = re.match(r"(«[^»]+»|[^\s(\[{⦃:⟨]+)", left)
         if not m:
             return None
         name = m.group(1)
-        binders, rest = parse_binders(left[m.end():])
+        try:
+            binders, rest = parse_binders(left[m.end():])
+        except ValueError:
+            return None
         rest = rest.strip()
     if not rest.startswith(":"):
-        return None  # `have h := term` with no type: can't extract safely
+        return None
     return Have(start, end, base, name, anonymous, binders, rest[1:].strip(), proof)
 
 
@@ -194,34 +423,39 @@ class LeanFile:
     @classmethod
     def parse(cls, src: str) -> "LeanFile":
         lines = src.split("\n")
-        # segment starts: non-indented, non-blank lines outside block comments
         starts: list[int] = []
-        in_block = False
+        block_depth = 0
+        after_in_cmd = False
         for i, line in enumerate(lines):
             stripped = line.strip()
-            if in_block:
-                if "-/" in line:
-                    in_block = False
-                continue
-            if stripped and indent_of(line) == 0:
-                starts.append(i)
-            if stripped.startswith("/-") and "-/" not in stripped[2:]:
-                in_block = True
+            if block_depth == 0 and stripped:
+                if indent_of(line) == 0 or (after_in_cmd and DECL_START_AFTER_PREFIX_RE.match(line)):
+                    starts.append(i)
+                clean_ln = strip_comments(line).strip()
+                after_in_cmd = bool(IN_CMD_LINE_RE.match(clean_ln))
+            elif block_depth == 0 and not stripped:
+                after_in_cmd = False
+            block_depth = _update_block_depth(line, block_depth)
         if not starts or starts[0] != 0:
             starts.insert(0, 0)
-        segs = []
+        raw_segs: list[str] = []
         for k, s in enumerate(starts):
             e = starts[k + 1] if k + 1 < len(starts) else len(lines)
             seg = "\n".join(lines[s:e])
             if k + 1 < len(starts):
                 seg += "\n"
-            segs.append(seg)
-        # merge doc comments / standalone attribute lines into the next segment
+            raw_segs.append(seg)
+        segs: list[str] = []
+        for seg in raw_segs:
+            if segs and re.match(r"where\b", seg.lstrip()):
+                segs[-1] += seg
+            else:
+                segs.append(seg)
         merged: list[str] = []
         carry = ""
         for seg in segs:
             st = seg.strip()
-            if st.startswith("/--") or re.fullmatch(r"(@\[[^\]]*\]\s*)+", st):
+            if _is_standalone_decl_prefix(seg) or (carry and st.startswith("--") and "\n" not in st):
                 carry += seg
                 continue
             merged.append(carry + seg)
@@ -236,24 +470,41 @@ class LeanFile:
 
     @staticmethod
     def _parse_decl(seg: str) -> Decl | None:
-        # find the keyword after any doc comment
-        body_start = 0
-        doc = re.match(r"\s*/--.*?-/\s*", seg, flags=re.S)
-        if doc:
-            body_start = doc.end()
-        m = DECL_RE.match(seg[body_start:])
+        pos = _consume_prefix_tokens(seg, allow_modifiers=True)
+        m = KW_RE.match(seg, pos)
         if not m:
             return None
         kw = m.group("kw")
         if kw not in MUTABLE_KW:
             return None
-        prefix = seg[: body_start + m.start("kw")]
-        after_kw = seg[body_start + m.end("kw") :]
-        nm = re.match(r"\s+([^\s(\[{⦃:]+)", after_kw)
+        prefix = seg[: m.start("kw")]
+        after_kw = seg[m.end("kw") :]
+        nm = re.match(r"\s+((?:«[^»]+»|[^\s(\[{⦃:]+))", after_kw)
         if not nm:
             return None
-        name = nm.group(1)
-        rest = after_kw[nm.end():]
+        raw_name = nm.group(1)
+        if raw_name.endswith(".") and after_kw[nm.end():].startswith("{"):
+            name = raw_name[:-1]
+            name_end = nm.end() - 1
+            if not name or after_kw.find("}", name_end + 2) < 0:
+                return None
+        elif ".{" in raw_name:
+            dot_idx = raw_name.index(".{")
+            name = raw_name[:dot_idx]
+            name_end = nm.start(1) + dot_idx
+            if not name or after_kw.find("}", name_end + 2) < 0:
+                return None
+        else:
+            name = raw_name
+            name_end = nm.end()
+        rest = after_kw[name_end:]
+        eqn_split = _find_eqn_compiler_split(rest)
+        if eqn_split >= 0:
+            signature = rest[:eqn_split]
+            body_raw = rest[eqn_split:]
+            body = body_raw.rstrip()
+            trail = body_raw[len(body):]
+            return Decl(prefix, kw, name, signature, body, trail, gap=after_kw[: nm.start(1)], assign_sep="")
         assign = find_top_level(rest, ":=")
         if assign < 0:
             return None
@@ -261,7 +512,7 @@ class LeanFile:
         body_raw = rest[assign + 2 :]
         body = body_raw.rstrip()
         trail = body_raw[len(body):]
-        return Decl(prefix, kw, name, signature, body, trail, gap=after_kw[: nm.start(1)])
+        return Decl(prefix, kw, name, signature, body, trail, gap=after_kw[: nm.start(1)], assign_sep=":=")
 
     # ---- queries ---------------------------------------------------------
     def decls(self) -> list[Decl]:

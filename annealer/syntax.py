@@ -23,40 +23,119 @@ def tokens(text: str) -> list[str]:
     return TOKEN_RE.findall(text)
 
 
+def _skip_string(text: str, i: int) -> int:
+    """Given text[i] == '"', return index one past closing quote (or len(text))."""
+    n = len(text)
+    i += 1
+    while i < n:
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == '"':
+            return i + 1
+        i += 1
+    return n
+
+
+def _skip_block_comment(text: str, i: int) -> int:
+    """Given text[i:i+2] == '/-', return index one past matching '-/' (nested)."""
+    n = len(text)
+    depth = 1
+    i += 2
+    while i < n and depth > 0:
+        if text[i : i + 2] == "/-":
+            depth += 1
+            i += 2
+        elif text[i : i + 2] == "-/":
+            depth -= 1
+            i += 2
+        else:
+            i += 1
+    return i
+
+
 def strip_comments(text: str) -> str:
-    # block comments (non-nested is fine for our purposes) then line comments
-    text = re.sub(r"/-.*?-/", " ", text, flags=re.S)
-    text = re.sub(r"--[^\n]*", "", text)
-    return text
+    """Remove `--` line comments and nested `/- ... -/` block comments, keeping strings and newlines."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] == '"':
+            j = _skip_string(text, i)
+            out.append(text[i:j])
+            i = j
+        elif text[i : i + 2] == "--":
+            j = text.find("\n", i + 2)
+            if j < 0:
+                break
+            out.append("\n")
+            i = j + 1
+        elif text[i : i + 2] == "/-":
+            j = _skip_block_comment(text, i)
+            nl_count = text[i:j].count("\n")
+            out.append("\n" * nl_count if nl_count else " ")
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def find_top_level(text: str, needle: str, start: int = 0) -> int:
-    """Index of first `needle` at bracket depth 0, or -1."""
+    """Index of first `needle` at bracket depth 0 (outside comments/strings), or -1."""
     depth = 0
     i = start
-    n = len(needle)
-    while i < len(text):
+    n = len(text)
+    while i < n:
+        if text[i] == '"':
+            i = _skip_string(text, i)
+            continue
+        if text[i : i + 2] == "--":
+            j = text.find("\n", i + 2)
+            if j < 0:
+                return -1
+            i = j + 1
+            continue
+        if text[i : i + 2] == "/-":
+            i = _skip_block_comment(text, i)
+            continue
         c = text[i]
+        if depth == 0 and text.startswith(needle, i):
+            return i
         if c in OPEN:
             depth += 1
         elif c in CLOSE:
             depth = max(0, depth - 1)
-        elif depth == 0 and text.startswith(needle, i):
-            return i
         i += 1
     return -1
 
 
 def match_bracket(text: str, i: int) -> int:
-    """Given text[i] is an opening bracket, return index of its match."""
+    """Given text[i] is an opening bracket, return index of its match (skipping comments/strings)."""
     depth = 0
-    for j in range(i, len(text)):
+    j = i
+    n = len(text)
+    while j < n:
+        if j > i:
+            if text[j] == '"':
+                j = _skip_string(text, j)
+                continue
+            if text[j : j + 2] == "--":
+                nl = text.find("\n", j + 2)
+                if nl < 0:
+                    break
+                j = nl + 1
+                continue
+            if text[j : j + 2] == "/-":
+                j = _skip_block_comment(text, j)
+                continue
         if text[j] in OPEN:
             depth += 1
         elif text[j] in CLOSE:
             depth -= 1
             if depth == 0:
                 return j
+        j += 1
     raise ValueError(f"unbalanced bracket at {i}")
 
 
@@ -71,10 +150,25 @@ def parse_binders(text: str) -> tuple[list[Binder], str]:
     """Split leading bracketed binders off `text`. Returns (binders, rest)."""
     binders: list[Binder] = []
     i = 0
+    n = len(text)
+    while i < n and text[i].isspace():
+        i += 1
+    if text.startswith(".{", i):
+        close = text.find("}", i + 2)
+        if close >= 0:
+            i = close + 1
     while True:
-        while i < len(text) and text[i].isspace():
-            i += 1
-        if i >= len(text) or text[i] not in "({[⦃":
+        while i < n:
+            if text[i].isspace():
+                i += 1
+            elif text[i : i + 2] == "--":
+                nl = text.find("\n", i + 2)
+                i = n if nl < 0 else nl + 1
+            elif text[i : i + 2] == "/-":
+                i = _skip_block_comment(text, i)
+            else:
+                break
+        if i >= n or text[i] not in "({[⦃":
             break
         j = match_bracket(text, i)
         inner = text[i + 1 : j]

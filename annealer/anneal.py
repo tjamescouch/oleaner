@@ -61,6 +61,13 @@ def check_invariants(orig: LeanFile, cand: LeanFile, target: str, cfg: Config) -
         return "target removed"
     if t0.statement_key() != t1.statement_key():
         return "target statement changed"
+    if cfg.protect_public or cfg.protected_names:
+        must_keep = set(cfg.protected_names)
+        for d0 in orig.decls():
+            if (cfg.protect_public and "private" not in d0.prefix.split()) or (d0.name in must_keep):
+                d1 = cand.get(d0.name)
+                if d1 is None or d0.statement_key() != d1.statement_key():
+                    return f"protected theorem {d0.name} removed or changed"
     raw0 = [c for c in orig.chunks if not isinstance(c, Decl)]
     raw1 = [c for c in cand.chunks if not isinstance(c, Decl)]
     if raw0 != raw1:
@@ -132,7 +139,7 @@ class Annealer:
             mv = self.proposer.propose(self.state, self.target, self.frozen, self.rng)
             if mv is not None:
                 return mv
-        moves = enumerate_moves(self.state, self.cfg.tactics, self.frozen, self.target)
+        moves = enumerate_moves(self.state, self.cfg.tactics, self.frozen, self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
         self._maybe_freeze(moves)
         moves = [m for m in moves if m.target not in self.frozen]
         fresh = [m for m in moves if m.describe() not in self.tried.get(m.target, {})]
@@ -227,7 +234,7 @@ class Annealer:
         improved = True
         while improved and calls < self.cfg.polish_budget:
             improved = False
-            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target)
+            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
             self.rng.shuffle(moves)
             for mv in moves:
                 if calls >= self.cfg.polish_budget:

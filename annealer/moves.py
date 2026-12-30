@@ -91,7 +91,7 @@ def extract_have(f: LeanFile, mv: Move):
 def inline_decl(f: LeanFile, mv: Move):
     """Inline theorem `target` as a `have` at the top of every user; delete it."""
     lem = f.get(mv.target)
-    if lem is None or mv.target == mv.args.get("protected"):
+    if lem is None or not lem.assign_sep or mv.target == mv.args.get("protected"):
         return None
     users = f.users(lem.name)
     if not users:
@@ -501,7 +501,7 @@ def is_automated(proof: str, tactics: list[str]) -> bool:
     return p.startswith("by ") and p[3:] in tactics
 
 
-def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: str) -> list[Move]:
+def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: str, protect_public: bool = False, protected_names: set[str] | None = None) -> list[Move]:
     """All rule-based moves applicable to non-frozen decls."""
     moves: list[Move] = []
     decls = f.decls()
@@ -511,9 +511,11 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
         if not is_automated(d.body, tactics):
             for t in tactics:
                 moves.append(Move("automate_decl", d.name, {"tactic": t}))
-        if d.name != target and f.users(d.name):
+        extra_prot = protected_names or set()
+        is_prot = (d.name == target) or (d.name in extra_prot) or (protect_public and "private" not in d.prefix.split())
+        if not is_prot and f.users(d.name):
             moves.append(Move("inline_decl", d.name, {"protected": target}))
-        if d.name != target and not f.mentioned_anywhere(d.name, exclude=d.name):
+        if not is_prot and not f.mentioned_anywhere(d.name, exclude=d.name):
             moves.append(Move("delete_decl", d.name, {"protected": target}))
         lines = d.tactic_lines()
         if lines is not None:
@@ -533,7 +535,8 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
     keys: dict[str, str] = {}
     for d in decls:
         key = d.statement_key()
-        if key in keys and d.name != target and d.name not in frozen:
+        is_prot_d = (d.name == target) or (d.name in (protected_names or set())) or (protect_public and "private" not in d.prefix.split())
+        if key in keys and not is_prot_d and d.name not in frozen:
             moves.append(Move("dedup", d.name, {"keep": keys[key]}))
         keys.setdefault(key, d.name)
     return moves

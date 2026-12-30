@@ -14,6 +14,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import select
+import signal
 import re
 import shutil
 import subprocess
@@ -152,58 +154,96 @@ class FileChecker(Checker):
 
 
 class ReplChecker(Checker):
-    """EXPERIMENTAL. Uses https://github.com/leanprover-community/repl.
+    """Uses https://github.com/leanprover-community/repl with per-check timeout & auto-respawn.
 
     The file's header (everything before the first theorem) is sent once to
     build an environment; each check sends the remainder against it.
-    `repl_bin` is the built REPL executable (repl/.lake/build/bin/repl), run
-    from the project root under `lake env` so it can find the project's imports.
-    The REPL must be built with the same Lean toolchain as the project.
+    If a heavy tactic exceeds `timeout`, the stuck REPL subprocess is killed
+    and transparently respawned.
     """
 
     def __init__(self, project: Path, header: str, repl_bin: Path, timeout: float = 120.0,
-                 cache_path: Path | None = None):
+                 cache_path: Path | None = None, init_timeout: float = 90.0):
         super().__init__(cache_path)
         self.project = Path(project).resolve()
         self.timeout = timeout
+        self.init_timeout = max(timeout, init_timeout)
         self.header = header
-        repl_bin = Path(repl_bin).expanduser().resolve()
-        if not repl_bin.exists():
-            raise FileNotFoundError(f"REPL binary not found: {repl_bin} (run `lake build` in the repl checkout)")
+        self.repl_bin = Path(repl_bin).expanduser().resolve()
+        if not self.repl_bin.exists():
+            raise FileNotFoundError(f"REPL binary not found: {self.repl_bin} (run `lake build` in the repl checkout)")
+        self.proc = None
+        self.env = None
+        self._spawn()
+
+    def _spawn(self) -> None:
+        if self.proc is not None and self.proc.poll() is None:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+                self.proc.wait(timeout=2)
+            except Exception:
+                pass
         lake = shutil.which("lake") or os.path.expanduser("~/.elan/bin/lake")
+        env = {
+            **os.environ,
+            "OMP_NUM_THREADS": "4",
+            "OPENBLAS_NUM_THREADS": "4",
+            "VECLIB_MAXIMUM_THREADS": "4",
+            "MKL_NUM_THREADS": "4",
+        }
         self.proc = subprocess.Popen(
-            [lake, "env", str(repl_bin)],
+            [lake, "env", str(self.repl_bin)],
             cwd=self.project,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1,
+            bufsize=0,
+            env=env,
+            start_new_session=True,
         )
-        resp = self._send({"cmd": header})
+        resp = self._send({"cmd": self.header}, wait_timeout=self.init_timeout)
         if "env" not in resp:
             raise RuntimeError(f"REPL failed to load header: {resp}")
         self.env = resp["env"]
 
-    def _send(self, obj: dict) -> dict:
-        assert self.proc.stdin and self.proc.stdout
-        self.proc.stdin.write(json.dumps(obj) + "\n\n")
+    def _send(self, obj: dict, wait_timeout: float | None = None) -> dict:
+        assert self.proc is not None and self.proc.stdin and self.proc.stdout
+        limit = self.timeout if wait_timeout is None else wait_timeout
+        deadline = time.monotonic() + limit
+        payload = (json.dumps(obj) + "\n\n").encode("utf-8")
+        self.proc.stdin.write(payload)
         self.proc.stdin.flush()
-        buf = []
+        fd = self.proc.stdout.fileno()
+        raw_buf = b""
         while True:
-            line = self.proc.stdout.readline()
-            if line == "":
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                raise TimeoutError(f"REPL check timed out after {limit:.1f}s")
+            ready, _, _ = select.select([fd], [], [], rem)
+            if not ready:
+                raise TimeoutError(f"REPL check timed out after {limit:.1f}s")
+            chunk = os.read(fd, 65536)
+            if not chunk:
                 raise RuntimeError("REPL exited")
-            if line.strip() == "" and buf:
-                break
-            buf.append(line)
-        return json.loads("".join(buf))
+            raw_buf += chunk
+            norm = raw_buf.replace(b"\r\n", b"\n")
+            if b"\n\n" in norm:
+                first_para = norm.split(b"\n\n", 1)[0].decode("utf-8", errors="replace").strip()
+                if first_para:
+                    return json.loads(first_para)
 
     def _check(self, src: str) -> CheckResult:
         if not src.startswith(self.header):
             return CheckResult(False, ["header changed; REPL env invalid"])
         body = src[len(self.header):]
-        resp = self._send({"cmd": body, "env": self.env})
+        try:
+            resp = self._send({"cmd": body, "env": self.env}, wait_timeout=self.timeout)
+        except TimeoutError as exc:
+            self._spawn()
+            return CheckResult(False, [str(exc)])
+        except Exception as exc:
+            self._spawn()
+            return CheckResult(False, [f"REPL error: {exc}"])
         msgs = resp.get("messages", [])
         errors = [m.get("data", "") for m in msgs if m.get("severity") == "error"]
         if resp.get("sorries") or any(SORRY_RE.search(m.get("data", "")) for m in msgs):
@@ -212,5 +252,8 @@ class ReplChecker(Checker):
 
     def close(self) -> None:
         super().close()
-        if self.proc.poll() is None:
-            self.proc.kill()
+        if self.proc is not None and self.proc.poll() is None:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except Exception:
+                self.proc.kill()

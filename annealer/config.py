@@ -32,7 +32,9 @@ class Config:
     seed: int = 0
     max_restarts: int = 3
     reheat_cycles: int = 0         # melt (explode) best proof & re-contract when trapped          # jump back to best state when moves run out early
-    polish_budget: int = 200       # kernel calls for the final zero-temperature descent
+    polish_budget: int = 200
+    protect_public: bool = False
+    protected_names: list[str] = field(default_factory=list)       # kernel calls for the final zero-temperature descent
 
     llm_prob: float = 0.0          # probability a proposal comes from the LLM
     llm_model: str = "claude-sonnet-5-5"

@@ -779,7 +779,7 @@ class GPGPUAnnealer:
         for _digest, group in by_digest.items():
             lead = group[0]
             common_frozen = set.intersection(*(set(r.frozen) for r in group))
-            moves = enumerate_moves(lead.state, self.cfg.tactics, common_frozen, self.target)
+            moves = enumerate_moves(lead.state, self.cfg.tactics, common_frozen, self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
             if not moves:
                 continue
 
@@ -1000,7 +1000,7 @@ class GPGPUAnnealer:
 
         while improved and calls_used < self.cfg.polish_budget:
             improved = False
-            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target)
+            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
             if not moves:
                 break
             batch = pack_candidate_batch_soa(
