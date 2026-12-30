@@ -110,6 +110,37 @@ def cmd_anneal(args):
     if not base.ok:
         sys.exit(f"input file does not check: {base.errors[:3]}")
     log = Path(args.log) if args.log else Path(args.out).with_suffix(".jsonl")
+    use_gpgpu = bool(getattr(args, "gpgpu", False) or cfg.gpgpu)
+    if use_gpgpu:
+        from .cluster_dispatch import ClusterKernelChecker, GPGPUAnnealer, OBorgCollectiveClient
+        via = getattr(args, "via", None) or cfg.via
+        replicas = getattr(args, "replicas", None) or cfg.replicas
+        workers = getattr(args, "workers", None) or cfg.workers
+        top_k = getattr(args, "top_k", None) or cfg.top_k_check
+        oborg_url = getattr(args, "oborg_url", None) or cfg.oborg_url
+        checker.close()
+        project = Path(args.project) if args.project else None
+        cache = Path(args.cache) if getattr(args, "cache", None) else None
+        cluster_checker = ClusterKernelChecker(project, workers=workers, timeout=cfg.check_timeout, cache_path=cache)
+        oborg = OBorgCollectiveClient(oborg_url) if oborg_url else None
+        ga = GPGPUAnnealer(
+            f, args.target, cluster_checker, cfg,
+            via=via, num_replicas=replicas, top_k_check=top_k,
+            oborg_client=oborg, log_path=log,
+        )
+        print(f"start GPGPU anneal via={via} replicas={replicas} workers={workers} E={ga.best_E:.1f}")
+        w = ga.run_witness(progress=lambda ep, g: print(
+            f"  epoch {ep:3d}  best={g.best_E:7.1f}  gpu_scored={g.gpu_candidates_scored}  "
+            f"gpu_pruned={g.gpu_prefilter_pruned}  kernel={cluster_checker.calls} (+{cluster_checker.hits} cached)"
+        ))
+        cluster_checker.close()
+        best = w.value
+        Path(args.out).write_text(best.render())
+        print(f"done. trust={w.trust}  best E={ga.best_E:.1f}  gpu_scored={ga.gpu_candidates_scored} "
+              f"gpu_pruned={ga.gpu_prefilter_pruned}  swaps={ga.replica_swaps}")
+        print(f"wrote {args.out}  (log: {log})")
+        print("final theorems:", best.names())
+        return
     a = Annealer(f, args.target, checker, cfg, proposer, log)
     print(f"start E={a.E:.1f}  decls={f.names()}")
 
@@ -176,7 +207,34 @@ def main(argv=None):
     sp.add_argument("--reheat", type=int, help="explode-and-recontract cycles when stuck at local minima")
     sp.add_argument("--llm", type=float, default=0.0, metavar="P",
                     help="fraction of proposals from the LLM (needs ANTHROPIC_API_KEY)")
+    sp.add_argument("--gpgpu", action="store_true", help="run @ocompute.omnijit GPGPU + parallel-tempering cluster annealer")
+    sp.add_argument("--via", help="ocompute target policy (e.g. metal, cpu, shard(metal, cpu))")
+    sp.add_argument("--replicas", type=int, help="number of parallel-tempering temperature chains")
+    sp.add_argument("--workers", type=int, help="concurrent Lean 4 checker workers")
+    sp.add_argument("--top-k", dest="top_k", type=int, help="top-k GPU candidates checked per replica per epoch")
+    sp.add_argument("--oborg-url", dest="oborg_url", help="optional LAN :8790 oBorg collective endpoint")
     sp.set_defaults(fn=cmd_anneal)
+
+    def cmd_cross_compile(a):
+        from .gpgpu import cross_compile_oleaner_dialects
+        out_map = cross_compile_oleaner_dialects(batch_size=a.batch_size, num_replicas=a.replicas)
+        if a.out_dir:
+            od = Path(a.out_dir)
+            od.mkdir(parents=True, exist_ok=True)
+            ext = {"metal": "metal", "c": "c", "cuda": "cu", "wgsl": "wgsl", "js": "js"}
+            for kname, dmap in out_map.items():
+                for dname, code in dmap.items():
+                    (od / f"{kname}.{ext.get(dname, dname)}").write_text(code)
+            print(f"wrote 10 cross-compiled kernels to {od}")
+        else:
+            summary = {k: {d: len(src.splitlines()) for d, src in dm.items()} for k, dm in out_map.items()}
+            print(json.dumps(summary, indent=2))
+
+    sp = sub.add_parser("cross-compile", help="lower oLeaner @ocompute.omnijit kernels to Metal, C, CUDA, WGSL, and JS")
+    sp.add_argument("--batch-size", type=int, default=256)
+    sp.add_argument("--replicas", type=int, default=8)
+    sp.add_argument("--out-dir", help="optional directory to write lowered shader/kernel sources")
+    sp.set_defaults(fn=cmd_cross_compile)
 
     args = p.parse_args(argv)
     args.fn(args)

@@ -38,6 +38,13 @@ class Config:
     llm_model: str = "claude-sonnet-5-5"
     llm_max_tokens: int = 4000
 
+    gpgpu: bool = False            # enable @ocompute.omnijit GPGPU + parallel-tempering engine
+    via: str = "auto"              # ocompute placement policy ("auto", "metal", "cpu", "shard(metal, cpu)", ...)
+    replicas: int = 4              # parallel-tempering temperature chains (T_1 < ... < T_R)
+    top_k_check: int = 4           # top-k GPU-ranked candidates checked per replica per epoch
+    workers: int = 4               # concurrent Lean 4 kernel checker workers
+    oborg_url: str | None = None   # optional LAN :8790 oBorg collective URL for pre-filter shards
+
     check_timeout: float = 120.0
     forbidden: list[str] = field(default_factory=lambda: [
         "sorry", "admit", "axiom", "native_decide", "implemented_by", "extern", "unsafe",
