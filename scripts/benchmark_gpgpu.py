@@ -34,19 +34,13 @@ from annealer.cluster_dispatch import ClusterKernelChecker, anneal_gpgpu_cluster
 from annealer.config import Config
 from annealer.energy import energy
 from annealer.gpgpu import (
-    FLAG_REQUIRE_AC,
     HAS_OCOMPUTE,
-    MAX_AC_CHILDREN,
-    PAD_CHILD_P1,
-    PAD_CHILD_P2,
-    CandidateBatchSoA,
-    pack_ac_statement_factors,
     pack_candidate_batch_soa,
     pack_proof_soa,
     run_prefilter_candidates,
     run_score_and_select_batch,
 )
-from annealer.moves import Move, enumerate_moves
+from annealer.moves import enumerate_moves
 from annealer.normal import shape as normal_shape
 from annealer.proof import LeanFile
 from annealer.scramble import scramble
@@ -97,7 +91,7 @@ def bench_inner_loop(B: int = 4096, R: int = 64, rounds: int = 20) -> dict:
         # Warmup JIT compile
         w_p = run_prefilter_candidates(batch, via=backend)
         valid_f32 = w_p.value[0].astype(np.float32)
-        w_s = run_score_and_select_batch(batch.cand_features, cfg, rep_E, rep_T, valid_f32, u_rand, via=backend)
+        run_score_and_select_batch(batch.cand_features, cfg, rep_E, rep_T, valid_f32, u_rand, via=backend)
 
         t1 = time.perf_counter()
         for _ in range(rounds):

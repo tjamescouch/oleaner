@@ -12,7 +12,6 @@ from dataclasses import dataclass
 
 OPEN = "([{⦃⟨"
 CLOSE = ")]}⦄⟩"
-PAIRS = dict(zip(OPEN, CLOSE))
 
 TOKEN_RE = re.compile(r"[A-Za-z_α-ωΑ-Ω][A-Za-z0-9_'.!?α-ω₀-₉]*|\d+|\S")
 
@@ -182,12 +181,6 @@ def parse_binders(text: str) -> tuple[list[Binder], str]:
         binders.append(Binder(text[i : j + 1], text[i], names))
         i = j + 1
     return binders, text[i:]
-
-
-def binders_to_forall(binders: list[Binder], body: str) -> str:
-    if not binders:
-        return body.strip()
-    return "∀ " + " ".join(b.text for b in binders) + ", " + body.strip()
 
 
 def split_forall(stmt: str) -> tuple[list[Binder], str] | None:

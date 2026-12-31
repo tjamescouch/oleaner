@@ -10,7 +10,6 @@ from .checker import Checker
 from .moves import Move
 from .proof import LeanFile, parse_haves, proof_to_lines
 from .scramble import scramble
-from .syntax import find_top_level
 
 _RW_MULTI_RE = re.compile(r"^(?P<ind>\s*)(?P<kw>rw|erw)\s*\[(?P<inner>.+)\]\s*(?P<loc>at\s+.+)?$")
 

@@ -17,7 +17,6 @@ from annealer.anneal import check_invariants
 from annealer.checker import MockChecker
 from annealer.cluster_dispatch import (
     ClusterKernelChecker,
-    GPGPUAnnealer,
     LanLeanNode,
     OBorgCollectiveClient,
     OffLanDispatchError,
@@ -29,15 +28,11 @@ from annealer.cluster_dispatch import (
 from annealer.config import Config
 from annealer.energy import energy
 from annealer.gpgpu import (
-    AC_ROOT_P1,
-    AC_ROOT_P2,
     FLAG_FROZEN,
     FLAG_FV_OVERFLOW,
     FLAG_REQUIRE_AC,
     HAS_OCOMPUTE,
     MAX_AC_CHILDREN,
-    P1_MOD,
-    P2_MOD,
     PAD_CHILD_P1,
     PAD_CHILD_P2,
     CandidateBatchSoA,

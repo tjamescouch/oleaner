@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stress test: five levels of mess on the same idea, predictions written in advance.
 
-    python3 scripts/stress.py --project ~/dev/anealer_math --repl ~/dev/repl/.lake/build/bin/repl
+    python3 scripts/stress.py --project ~/dev/annealer_math --repl ~/dev/repl/.lake/build/bin/repl
 
 The PREDICTIONS below were committed before any of these files went through
 Lean. Don't edit them after seeing results; add a new column instead.

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # Core-Lean automation (no Mathlib needed). Add "linarith", "aesop", "norm_num",
@@ -68,6 +68,3 @@ class Config:
             else:
                 setattr(cfg, k, v)
         return cfg
-
-    def to_dict(self) -> dict:
-        return asdict(self)
