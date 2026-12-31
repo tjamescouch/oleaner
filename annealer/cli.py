@@ -10,7 +10,7 @@ from .anneal import Annealer
 from .checker import FileChecker, ReplChecker
 from .config import Config
 from .energy import energy
-from .proof import Decl, LeanFile, iter_have_depths, parse_haves
+from .proof import Decl, LeanFile, iter_have_depths
 from .scramble import probe, scramble
 
 

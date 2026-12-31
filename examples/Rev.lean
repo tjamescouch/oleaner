@@ -1,5 +1,5 @@
 /-
-Toy target for lean-annealer. Core Lean 4 only, no Mathlib.
+Toy target for oleaner. Core Lean 4 only, no Mathlib.
 
 A hand-rolled list append and reverse, and the theorem that reverse is an
 involution. The lemma structure is the "solved cube":

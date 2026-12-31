@@ -3,7 +3,7 @@
 > **Status of this file (2026-12-30).** The repository has no script or log that produced the numbers below.
 > - **Rerun and confirmed:** the file counts (2,271 and 2,659) and the parse-then-render round trip on all 4,930 files, using local checkouts and a short loop over `LeanFile.parse`. The rerun counted 30,060 and 38,532 parsed declarations. The local checkout of the first repository had four locally modified files.
 > - **Not rerun:** every table below (energy, `have` counts, depth, glue ratio), the timing figures, and the counts of affected theorems in section 3.
-> - "Energy" is this tool's own score. A high score means a file is long by that score. It is not a finding that the file is badly written or that the annealer can shorten it. No file in these tables other than `Breakdown/Cert/SupBoundReal.lean` has been run through the annealer.
+> - "Energy" is this tool's own score. A high score means a file is long by that score. It is not a finding that the file is badly written or that the annealer can shorten it. Only `SupBoundReal.lean`, `ProjectionAlgebra.lean` and `RegAprioriAuxMildPart2.lean` have been run through the annealer.
 
 Full repository scan across **1,257,392 lines** (`4,930` `.lean` modules, `68,589` top-level `theorem`/`lemma` declarations, `83,796` typed `have` sub-claims) on `mac-studio`:
 

@@ -34,7 +34,6 @@ emitted but have not been executed. In `scripts/benchmark_gpgpu.py` on an M3 Ult
 """
 from __future__ import annotations
 
-import dataclasses
 import hashlib
 import os
 import sys
@@ -46,9 +45,9 @@ from typing import Any, Sequence
 import numpy as np
 
 from .config import Config
-from .moves import Move, _hyps, _var_types, is_automated
-from .normal import ADD, COMM, MUL, REL, Node as ExprNode, _flatten, parse as parse_expr
-from .proof import Decl, Have, LeanFile, iter_have_depths, parse_haves, proof_to_lines
+from .moves import Move, _var_types
+from .normal import COMM, Node as ExprNode, _flatten, parse as parse_expr
+from .proof import Decl, Have, LeanFile, iter_have_depths, parse_haves
 from .syntax import ident_re, strip_comments, tokens
 
 # ---------------------------------------------------------------------------
@@ -217,10 +216,6 @@ def _bag_bit_from_pair(h1: int, h2: int) -> int:
 def split_u64_to_u32_pair(mask_u64: np.ndarray | int) -> tuple[int, int]:
     val = int(mask_u64) & 0xFFFFFFFFFFFFFFFF
     return val & 0xFFFFFFFF, (val >> 32) & 0xFFFFFFFF
-
-
-def _popcount64_py(x: int) -> int:
-    return (int(x) & 0xFFFFFFFFFFFFFFFF).bit_count()
 
 
 # ---------------------------------------------------------------------------
@@ -592,7 +587,6 @@ def pack_proof_soa(f: LeanFile, cfg: Config) -> ProofSoA:
         packed_decl_ac = pack_ac_statement_factors(decl_typ, vars_map)
         if packed_decl_ac is not None:
             ch_p1, ch_p2, _, bsig = packed_decl_ac
-            fp1 = int(np.prod((ch_p1.astype(np.uint64) + AC_ROOT_P1) % P1_MOD) % P1_MOD) if False else 0
             # exact modular product without uint64 overflow
             p1_acc, p2_acc = 1, 1
             for x1, x2 in zip(ch_p1.tolist(), ch_p2.tolist()):
@@ -1237,8 +1231,6 @@ def run_prefilter_candidates(
     cls = oc.Witness if HAS_OCOMPUTE else FallbackWitness
     return cls(val, (rec,))
 
-
-B_CAP_FOR_CPU_CJIT = 96
 
 def run_score_and_select_batch(
     cand_features: np.ndarray,

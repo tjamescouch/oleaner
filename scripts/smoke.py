@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 from annealer.anneal import Annealer          # noqa: E402
 from annealer.checker import FileChecker, ReplChecker  # noqa: E402
 from annealer.config import Config            # noqa: E402
-from annealer.proof import Decl, LeanFile     # noqa: E402
+from annealer.proof import LeanFile     # noqa: E402
 from annealer.scramble import probe, scramble  # noqa: E402
 
 EXPECTED = ["app_nil_left", "rev_single", "app_nil", "app_assoc", "rev_app", "rev_rev"]
@@ -89,8 +89,8 @@ def s_moves(checker, f):
 
     g = try_("inline rev_single (term proof into tactic user)",
              Move("inline_decl", "rev_single", {"protected": "rev_rev"}).apply(f))
-    g2 = try_("inline app_nil (tactic proof with binders)",
-              Move("inline_decl", "app_nil", {"protected": "rev_rev"}).apply(f))
+    try_("inline app_nil (tactic proof with binders)",
+         Move("inline_decl", "app_nil", {"protected": "rev_rev"}).apply(f))
     if g is not None:
         k = [h.name for h in parse_haves(g.get("rev_rev").tactic_lines())].index("rev_single")
         try_("extract rev_single back out", Move("extract_have", "rev_rev", {"have": k}).apply(g))
