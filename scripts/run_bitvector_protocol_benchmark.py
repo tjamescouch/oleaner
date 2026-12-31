@@ -219,7 +219,7 @@ def main() -> None:
         "# Rule-Selected 16-File `NEXT_TEST_PROTOCOL` Benchmark (`protect_public = true`)",
         "",
         f"- **Upstream commit:** `tristanbuckmaster/navier-stokes` @ `{COMMIT}` (read directly via `git show <commit>:lean/<path>`)",
-        f"- **Rule selection:** 4 prior files + all remaining `.lean` files in `lean/` importing only `Mathlib` with `<= 400` lines (`16` total in repository; `2` problem-statement files containing `sorry` dropped per protocol rule -> **`{len(kept)}` kept files**).",
+        f"- **Rule selection:** 4 prior files + all remaining `.lean` files in `lean/` importing only `Mathlib` with `<= 400` lines (`16` total in repository; `{len(dropped)}` file(s) failing unmodified standalone check dropped per protocol rule -> **`{len(kept)}` kept files**).",
         "- **Public ABI protection:** `protect_public = true` (`0` public declarations added, removed, or retyped on every file; deterministic multi-theorem bitvector engine produces identical output across seeds).",
         f"- **Pre-registered quarter threshold (`>= 25%` of `{len(kept)}` kept files = `>= {len(kept)/4.0:.1f}` wins with `>= 1.0%` drop strictly beyond Deletion Baseline `B`):**",
         f"  - **`tokens` energy:** **`{wins_tok} / {len(kept)}` wins (`{wins_tok / len(kept) * 100:.1f}%`)** -> **`{summary['verdict_tokens'].upper()}`**",
