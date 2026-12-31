@@ -30,8 +30,8 @@ class Config:
     t_end: float = 0.2
     freeze_after: int = 25         # rejected/failed moves on a decl before it's frozen
     seed: int = 0
-    max_restarts: int = 3
-    reheat_cycles: int = 0         # melt (explode) best proof & re-contract when trapped          # jump back to best state when moves run out early
+    max_restarts: int = 3          # jump back to best state when moves run out early
+    reheat_cycles: int = 0         # melt (explode) best proof & re-contract once moves and restarts run out
     polish_budget: int = 200
     protect_public: bool = False
     protected_names: list[str] = field(default_factory=list)       # kernel calls for the final zero-temperature descent

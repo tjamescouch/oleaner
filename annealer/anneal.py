@@ -212,9 +212,11 @@ class Annealer:
             return False
         from .explode import explode
         melted = explode(self.best.clone(), self.target, checker=self.checker)
-        if check_invariants(self.orig, melted, self.target, self.cfg):
-            return False
-        if not self.checker.check(melted.render()).ok:
+        why = check_invariants(self.orig, melted, self.target, self.cfg)
+        if why is None and not self.checker.check(melted.render()).ok:
+            why = "melted proof rejected by the checker"
+        if why:
+            self._emit({"event": "reheat_skipped", "step": i, "why": why})
             return False
         self.reheats += 1
         self.state = melted
@@ -265,7 +267,7 @@ class Annealer:
         t0 = time.time()
         for i in range(self.cfg.steps):
             if not self.step(i):
-                if self._restart_from_best(i):
+                if self._restart_from_best(i) or self._reheat_from_best(i):
                     continue
                 self._emit({"event": "exhausted", "step": i})
                 break
@@ -273,7 +275,7 @@ class Annealer:
                 progress(i, self)
             live = {d.name for d in self.state.decls()} - self.frozen
             if not live:
-                if self._restart_from_best(i):
+                if self._restart_from_best(i) or self._reheat_from_best(i):
                     continue
                 self._emit({"event": "all_frozen", "step": i})
                 break
