@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from .proof import Decl, Have, LeanFile, iter_tactic_blocks, parse_any_have, parse_haves, parse_tactic_steps, proof_to_lines, render_proof
 from .syntax import strip_comments
 from .normal import shape
-from .syntax import mentions, normalize_ws, reindent, rename, split_forall, tokens
+from .syntax import mentions, normalize_ws, rename, split_forall, tokens
 
 
 @dataclass

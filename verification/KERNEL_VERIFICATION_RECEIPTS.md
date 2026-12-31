@@ -76,69 +76,9 @@ example (omega0 cap : Nat) (h0 : omega0 ≤ cap) (peakVorticityLog : List Nat) :
 
 Input: `Breakdown/Cert/SupBoundReal.lean` from `tristanbuckmaster/navier-stokes` (`ad53419de079eb8f95f60313473374624a348546`, Lean 4.33.1, Mathlib `0df444a360eaa60ab8c11dca51a86af692955474`). Output: `verification/SupBoundReal_abi_compacted.lean`.
 
-**Checked on 2026-12-30:**
+The three public theorems keep their signatures and no public theorem is added. The recorded run that produced this file, with its sizes and diff, is in section 5. It replaced an earlier unrecorded `115 -> 111` output, which is in git history at `b57b7a5`.
 
-- Reversing `SupBoundReal_abi.diff` on the compacted file gives the upstream file at that commit exactly.
-- `lake env lean verification/SupBoundReal_abi_witness.lean` exits 0 under Lean 4.33.1 with the output quoted in 3.2.
-- `115 -> 111` lines (`-3.48%`), energy `1411.0 -> 1373.0` (`-2.69%`, default config), tokens `1350 -> 1320` (`-2.22%`).
-- The three public theorems `Breakdown.le_half_weighted`, `Breakdown.sq_le_of_forall_scale` and `Breakdown.sqrt_radial_weight` keep their signatures.
-
-**Caveats:**
-
-- **The output adds a new public theorem, `Breakdown.hpi : 0 < π`.** It was lifted out of two proofs. It is not in the upstream file, so the public interface of the module is not unchanged: there is one more exported name, and it could clash with a name elsewhere in the project. `protect_public` keeps existing public theorems but does not stop new ones from being added. Whether the rest of the upstream project still builds with the compacted file in place was not tested.
-- **The run is not recorded.** The `protect_public` option is in the published code (`annealer/config.py`, `annealer/anneal.py`, `annealer/moves.py`) and can be set in a config file. But the command, seed, step count and config that produced this output are not in the repository, and neither is a run log. Earlier text said the moves were "GPU-prescreened". There is no log showing that. Treat the output as not reproducible from the repository until a recorded run regenerates it.
-- **The change is small.** Four lines out of 115. Three of the four edits replace an explicit proof with a call to `positivity` or `nlinarith`, which makes the proof shorter but leans more on automation.
-- Earlier text also said that a run without `protect_public` shrinks the file to 91 lines by dropping the two sibling public theorems. That output is not in the repository and was not rerun.
-
-### 3.1 Unified Diff (`verification/SupBoundReal_abi.diff`)
-```diff
---- /Users/jamescouch/dev/lean-annealer-gpgpu/examples/navier_stokes_upstream/SupBoundReal_abi_original.lean	2026-12-30 15:02:57
-+++ /Users/jamescouch/dev/lean-annealer-gpgpu/examples/navier_stokes_upstream/SupBoundReal_abi_compacted.lean	2026-12-30 15:02:57
-@@ -12,17 +12,13 @@
-   have e : t * (w * y ^ 2) + (t * w)⁻¹ - 2 * y = ((t * w) * y - 1) ^ 2 / (t * w) := by
-     field_simp
-     ring
--  have h0 : 0 ≤ ((t * w) * y - 1) ^ 2 / (t * w) := div_nonneg (sq_nonneg _) ha.le
-+  have h0 : 0 ≤ ((t * w) * y - 1) ^ 2 / (t * w) := by positivity
-   linarith
- 
- private theorem sq_le_of_forall_t {X P Q : ℝ} (hX : 0 ≤ X) (hP : 0 ≤ P) (hQ : 0 < Q)
-     (h : ∀ t : ℝ, 0 < t → X ≤ (t * P + t⁻¹ * Q) / 2) : X ^ 2 ≤ P * Q := by
-   refine le_of_not_gt fun hc => ?_
--  have hXp : 0 < X := by
--    rcases hX.lt_or_eq with h1 | h1
--    · exact h1
--    · subst h1
--      nlinarith [mul_nonneg hP hQ.le]
-+  have hXp : 0 < X := by nlinarith
-   rcases hP.lt_or_eq with hP1 | hP1
-   · have ht : 0 < X / P := div_pos hXp hP1
-     have h2 := h (X / P) ht
-@@ -50,11 +46,12 @@
-   sq_le_of_forall_t hX (add_nonneg (mul_nonneg hl.le hI) (div_nonneg hJ hl.le))
-     (by positivity) (h l hl)
- 
-+theorem hpi : 0 < π := Real.pi_pos
-+
- theorem sq_le_of_forall_scale {X I J : ℝ} (hX : 0 ≤ X) (hI : 0 ≤ I) (hJ : 0 ≤ J)
-     (h : ∀ l : ℝ, 0 < l → ∀ t : ℝ, 0 < t → X ≤ (t * (l * I + J / l) + t⁻¹ * (1 / (4 * π))) / 2) :
-     X ^ 2 ≤ (1 / (2 * π)) * Real.sqrt I * Real.sqrt J := by
-   have hk := key_bound hX hI hJ h
--  have hpi : 0 < π := Real.pi_pos
-   rcases hI.lt_or_eq with hI1 | hI1
-   · rcases hJ.lt_or_eq with hJ1 | hJ1
-     · have sI : 0 < Real.sqrt I := Real.sqrt_pos.mpr hI1
-@@ -104,7 +101,6 @@
- 
- theorem sqrt_radial_weight (l : ℝ) (hl : 0 < l) :
-     2 * π ^ 2 / Real.sqrt ((l * (4 * π ^ 2)) * (l⁻¹ * (16 * π ^ 4))) = 1 / (4 * π) := by
--  have hpi : 0 < π := Real.pi_pos
-   have e : (l * (4 * π ^ 2)) * (l⁻¹ * (16 * π ^ 4)) = (8 * π ^ 3) ^ 2 := by
-     field_simp
-     ring
-```
-
-### 3.2 Mathlib4 witness and `#print axioms` (`verification/SupBoundReal_abi_witness.lean`)
+### 3.1 Mathlib4 witness and `#print axioms` (`verification/SupBoundReal_abi_witness.lean`)
 ```lean
 example {y w t : ℝ} (_hy : 0 ≤ y) (hw : 0 < w) (ht : 0 < t) :
     y ≤ (t * (w * y ^ 2) + (t * w)⁻¹) / 2 :=
@@ -186,7 +126,7 @@ example (l : ℝ) (hl : 0 < l) :
 
 Run on 2026-12-30 against `tristanbuckmaster/navier-stokes` (`ad53419de079eb8f95f60313473374624a348546`, `leanprover/lean4:v4.33.1`, Mathlib `0df444a360eaa60ab8c11dca51a86af692955474`) using 4 `ReplChecker` workers (`lean-repl` `v4.33.0`) followed by standalone `lake env lean` verification. Move-by-move acceptance logs are recorded in `verification/*_v3_anneal.jsonl` and summarized in `verification/v3_mathlib_abi_summary.json`.
 
-Unlike the earlier `SupBoundReal` run in Section 3, these runs add no new public declarations (no `theorem hpi` is introduced), and every original public declaration keeps its exact signature:
+Every original public declaration keeps its exact signature. The first two outputs add no public declaration. The third adds one, `theorem hsq` in `RegAprioriAuxMildPart2.lean`, lifted out of a proof by `extract_have` (see `verification/RegAprioriAuxMildPart2_abi.diff`):
 
 | Module | Public theorems preserved | Lines | Tokens | Heuristic energy `E` | Standalone `lake env lean` |
 |---|---|---|---|---|---|
@@ -194,7 +134,7 @@ Unlike the earlier `SupBoundReal` run in Section 3, these runs add no new public
 | `Breakdown/Spectral/ProjectionAlgebra.lean` | `idempotent_of_bounds`, `map_comm_of_bounds` | `97 -> 93` (`-4.12%`) | `1638 -> 1607` (`-1.89%`) | `1669.5 -> 1632.5` (`-2.22%`) | exit `0`, no `sorry`, `[propext, Classical.choice, Quot.sound]` |
 | `Breakdown/Uniqueness/RegAprioriAuxMildPart2.lean` | `lintegral_weighted_add_lintegral_sq_le` | `142 -> 141` (`-0.70%`) | `2016 -> 1998` (`-0.89%`) | `2139.5 -> 2107.5` (`-1.50%`) | exit `0`, no `sorry`, `[propext, Classical.choice, Quot.sound]` |
 
-Updated diff in `verification/SupBoundReal_abi.diff` (`115 -> 101` lines):
+Diff in `verification/SupBoundReal_abi.diff` (`115 -> 101` lines):
 ```diff
 --- a/lean/Breakdown/Cert/SupBoundReal.lean
 +++ b/lean/Breakdown/Cert/SupBoundReal.lean

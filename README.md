@@ -3,7 +3,7 @@
 > ## What this is not
 >
 > - **It is not a result about Navier-Stokes, Beale-Kato-Majda, or any open problem.** The files under `examples/navier_stokes/` are toy arithmetic on lists of natural numbers with physics-sounding names. They prove nothing about fluid equations.
-> - **It has not been shown to shorten real proofs in a meaningful way.** On the toy files, the whole energy drop is matched by deleting lemmas that nothing uses. On the one real Mathlib file tried, the change was 4 lines out of 115, and the output added a new public theorem.
+> - **It has not been shown to shorten real proofs in a meaningful way.** On the toy files, the whole energy drop is matched by deleting lemmas that nothing uses. On the three real Mathlib files tried, the changes were 14 lines out of 115, 4 out of 97 and 1 out of 142.
 > - **"Energy" is not proof length.** It is this tool's own score. A lower score is not evidence of a better proof.
 > - **It is not shown to be fast.** There are no logs of GPU speedups, multi-machine runs or cluster runs. In the one benchmark that was rerun, the GPU path was slower than plain NumPy.
 > - **It is not a verified tool.** Lean checks each output file. Nothing checks the tool itself, and Lean accepting a file says nothing about whether the change was worth making.
@@ -15,7 +15,7 @@
 **What has been run, and what has not.** Details and commands are in [verification/KERNEL_VERIFICATION_RECEIPTS.md](verification/KERNEL_VERIFICATION_RECEIPTS.md).
 
 - Five small Mathlib inputs built around one inequality: [examples/stress/RESULTS.md](examples/stress/RESULTS.md). A shared lemma is found in three of five. Rerun on 2026-12-30 with identical output.
-- One file from a public Mathlib project, 115 lines to 111. The output adds a new public theorem `hpi`, and the run that produced it is not recorded. See the receipts.
+- Three files from a public Mathlib project, with recorded runs: 115 lines to 101, 97 to 93 and 142 to 141. Existing public theorems keep their signatures, but the third output adds a new public theorem, `hsq`. See section 5 of the receipts.
 - [examples/navier_stokes/](examples/navier_stokes/README.md) holds toy `List Nat` files. They prove nothing about Navier-Stokes or Beale-Kato-Majda, and their energy drop is fully explained by deleting unused lemmas.
 - The optional GPU prefilter (`annealer/gpgpu.py`) runs, but in the one benchmark rerun it was slower than the plain NumPy fallback. There are no logs of multi-machine or cluster runs.
 
@@ -58,9 +58,9 @@ The search works like solving a Rubik's cube:
 
 | Part | State (as of 2026-12-30) |
 |---|---|
-| Parser, moves, energy, annealer, freezing, invariants, CLI | 68 pytest tests pass. Most run against the mock kernel, not Lean. Two tests call real `lean` and are skipped if it is missing. No test runs Mathlib. |
+| Parser, moves, energy, annealer, freezing, invariants, CLI | 72 pytest tests, all passing or skipped. Most run against the mock kernel, not Lean. Two tests call real `lean` and are skipped if it is missing. No test runs Mathlib. |
 | End to end on Core Lean (`examples/Rev.lean`) | `scripts/smoke.py` passes all six stages on Lean 4.37.1. |
-| Mathlib (`FileChecker`, `ReplChecker`) | `scripts/stress.py` rerun on Lean 4.33.1 with Mathlib `0df444a` and `leanprover-community/repl`. Output identical to the committed `RESULTS.md`. Beyond that, one upstream file has been tried (see receipts). |
+| Mathlib (`FileChecker`, `ReplChecker`) | `scripts/stress.py` rerun on Lean 4.33.1 with Mathlib `0df444a` and `leanprover-community/repl`. Output identical to the committed `RESULTS.md`. Beyond that, three upstream files have been tried (see receipts). |
 | Parser round trip | `LeanFile.parse(src).render() == src` held for 4,930 of 4,930 `.lean` files in two public repositories when rerun on this machine. The repository has no script or log for this. A round trip shows nothing is lost. It does not show that theorems were split correctly. |
 | GPU prefilter (`@ocompute.omnijit`) | 16 tests pass with `ocompute` on the path (3 are skipped without it). In `scripts/benchmark_gpgpu.py` the Metal backend was slower than the NumPy fallback. Not shown to speed up any real run. `cross-compile` emits CUDA, WGSL and JS source through `ocompute`. None of that output has been run. |
 | Multi-machine dispatch (`cluster_dispatch.py`) | The oBorg client is tested against a local stand-in server. The LAN SSH checker has no test that runs it. No run on a second machine is recorded. |
@@ -76,7 +76,7 @@ smoke test is for.
 ```bash
 pip install -e '.[dev]'          # add [llm] for the LLM proposer
 pip install numpy                # needed by annealer/gpgpu.py and its tests; not listed in pyproject.toml
-pytest -q                        # 68 tests at this commit; the ones that need `lean` or `ocompute` skip without them
+pytest -q                        # 72 tests at this commit; the ones that need `lean` or `ocompute` skip without them
 
 # The real test. Needs `lean` on PATH (core Lean 4, no Mathlib):
 python scripts/smoke.py
@@ -126,10 +126,10 @@ times. The textbook structure is one lemma, `2xy ≤ x² + y²`, used three
 times. Run it against Mathlib:
 
 ```bash
-python3 -m annealer probe  examples/SumSq.lean --project ~/dev/anealer_math \
+python3 -m annealer probe  examples/SumSq.lean --project ~/dev/annealer_math \
     --repl ~/dev/repl/.lake/build/bin/repl --config examples/mathlib.toml
 python3 -m annealer anneal examples/SumSq.lean --target sum_sq_ge -o examples/SumSq_annealed.lean \
-    --project ~/dev/anealer_math --repl ~/dev/repl/.lake/build/bin/repl --config examples/mathlib.toml --steps 400
+    --project ~/dev/annealer_math --repl ~/dev/repl/.lake/build/bin/repl --config examples/mathlib.toml --steps 400
 ```
 
 ## The experiment it's built for
@@ -204,7 +204,7 @@ cd ~/dev && git clone https://github.com/leanprover-community/repl
 cp annealer_math/lean-toolchain repl/lean-toolchain       # REPL must match the project's Lean
 cd repl && lake build
 
-cd ~/dev/lean-annealer
+cd ~/dev/oleaner
 python3 scripts/smoke.py --project ~/dev/annealer_math --repl ~/dev/repl/.lake/build/bin/repl
 ```
 

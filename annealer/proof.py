@@ -39,10 +39,6 @@ DECL_START_AFTER_PREFIX_RE = re.compile(
     r"(?:(?:private|protected|noncomputable|partial|unsafe|scoped|local|nonrec)\s+)*"
     r"(?:theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b)"
 )
-DECL_RE = re.compile(
-    r"^(?P<prefix>(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|scoped|local|nonrec)\s+)*)"
-    r"(?P<kw>theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b"
-)
 MUTABLE_KW = {"theorem", "lemma"}
 
 

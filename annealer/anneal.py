@@ -51,10 +51,6 @@ class Stats:
         self.by_kind[kind][outcome] += 1
 
 
-class InvariantError(Exception):
-    pass
-
-
 def check_invariants(orig: LeanFile, cand: LeanFile, target: str, cfg: Config) -> str | None:
     t0, t1 = orig.get(target), cand.get(target)
     if t1 is None:
@@ -235,7 +231,6 @@ class Annealer:
         while improved and calls < self.cfg.polish_budget:
             improved = False
             moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
-            cur_eb = energy(state, self.cfg)
             scored_cands = []
             for mv in moves:
                 res = mv.apply(state)

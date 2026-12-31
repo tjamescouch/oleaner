@@ -28,18 +28,14 @@ executes it, and no multi-machine run is recorded.
 from __future__ import annotations
 
 import concurrent.futures as cf
-import dataclasses
 import hashlib
 import ipaddress
 import json
-import math
 import os
 import random
 import re
 import shlex
-import shutil
 import subprocess
-import tempfile
 import threading
 import time
 import urllib.error
@@ -47,12 +43,12 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Sequence
 
 import numpy as np
 
 from .anneal import Stats, check_invariants
-from .checker import Cache, Checker, CheckResult, FileChecker, parse_lean_output
+from .checker import Checker, CheckResult, FileChecker, parse_lean_output
 from .config import Config
 from .energy import energy
 from .gpgpu import (
@@ -60,7 +56,6 @@ from .gpgpu import (
     FallbackRecord,
     FallbackWitness,
     HAS_OCOMPUTE,
-    P1_MOD,
     ProofSoA,
     gpgpu_replica_exchange_swaps,
     numpy_replica_exchange_swaps,
