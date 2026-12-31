@@ -47,3 +47,26 @@ def energy(f: LeanFile, cfg: Config) -> EnergyBreakdown:
             for _h, depth in iter_have_depths(lines):
                 nest += depth + 1
     return EnergyBreakdown(cfg.w_tokens * tok, auto, cfg.w_nesting * nest, cfg.w_decl * n)
+
+
+def compressed_energy(f: LeanFile) -> int:
+    """Normalized LZMA byte size of all theorem chunks (comments stripped, whitespace collapsed).
+
+    Matches the pre-registered `compressed` objective in NEXT_TEST_PROTOCOL.md:
+      L_lzma(f) = |lzma(join_{d in decls(f)} norm_ws(strip_comments(render(d))))|
+    """
+    import lzma
+    from .syntax import normalize_ws, strip_comments
+
+    blobs = [normalize_ws(strip_comments(d.render())) for d in f.decls()]
+    payload = "\n".join(blobs).encode("utf-8")
+    return len(lzma.compress(payload)) if blobs else 0
+
+
+def objective_score(f: LeanFile, cfg: Config, metric: str = "tokens") -> float:
+    """Evaluate `f` under `"tokens"` (default description-length energy) or `"compressed"` (normalized LZMA bytes)."""
+    if metric == "tokens":
+        return energy(f, cfg).total
+    if metric == "compressed":
+        return float(compressed_energy(f))
+    raise ValueError(f"unknown energy metric: {metric!r}")
