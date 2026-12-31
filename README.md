@@ -104,6 +104,7 @@ python -m annealer probe FILE                     # label each theorem glue/IDEA
 python -m annealer anneal FILE --target T -o OUT.lean [--steps N] [--seed K] [--llm 0.2] [--reheat N]
 python -m annealer explode FILE --target T -o OUT.lean [--check]   # inline lemmas, split rw lists, hoist haves
 python -m annealer cross-compile [--out-dir DIR]                   # needs ocompute; writes generated kernel sources
+python -m annealer dag-audit DIR [--min-tokens N]                  # Dual-Oracle cross-file import-DAG clone & LCA audit
 ```
 
 Common flags:
@@ -183,6 +184,9 @@ annealer/
   llm.py               Anthropic-API proposal distribution
   gpgpu.py             optional ocompute/NumPy candidate prefilter and scoring
   cluster_dispatch.py  parallel-tempering annealer and multi-worker checker (--gpgpu)
+  bitvector_file.py    simultaneous multi-theorem bitvector compactor and deletion baseline
+  spectral_dag.py      Fiedler normalized-Laplacian DAG cut and alpha-normalized clone scan
+  cross_file_dag.py    Stage-2 cross-file import-DAG anti-unification, LCA solver, and transactional verifier
   cli.py               command line
 scripts/smoke.py            staged test against real Lean
 scripts/stress.py           five Mathlib inputs, writes examples/stress/RESULTS.md

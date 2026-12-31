@@ -238,6 +238,24 @@ def main(argv=None):
     sp.add_argument("--out-dir", help="optional directory to write lowered shader/kernel sources")
     sp.set_defaults(fn=cmd_cross_compile)
 
+    def cmd_dag_audit(a):
+        import dataclasses
+        from .cross_file_dag import audit_corpus_cross_file_dag
+        root = Path(a.root).resolve()
+        sources = {}
+        for fp in sorted(root.rglob("*.lean")):
+            if ".lake" in fp.parts or ".annealer_tmp" in fp.parts:
+                continue
+            mod = ".".join(fp.relative_to(root).with_suffix("").parts)
+            sources[mod] = fp.read_text(encoding="utf-8")
+        rep = audit_corpus_cross_file_dag(sources, min_tokens=a.min_tokens)
+        print(json.dumps(dataclasses.asdict(rep), indent=2))
+
+    sp = sub.add_parser("dag-audit", help="run Dual-Oracle cross-file import-DAG clone & LCA hoistability audit")
+    sp.add_argument("root", help="directory root of multi-file Lean 4 repository")
+    sp.add_argument("--min-tokens", type=int, default=12)
+    sp.set_defaults(fn=cmd_dag_audit)
+
     args = p.parse_args(argv)
     args.fn(args)
 

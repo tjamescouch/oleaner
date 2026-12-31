@@ -1,0 +1,1280 @@
+{
+  "buckmaster_full_2271": {
+    "commit": "ad53419de079eb8f95f60313473374624a348546",
+    "file_count": 2271,
+    "import_edge_count": 6570,
+    "max_dag_depth": 55,
+    "root_module_count": 17,
+    "leaf_module_count": 7,
+    "dual_oracle_pairs_verified": 5157441,
+    "total_corpus_lines": 616060,
+    "total_corpus_tokens": 8825414,
+    "isomorphic_proof_body_clusters": 949,
+    "cross_file_decl_clone_clusters": 1236,
+    "cross_file_have_clone_clusters": 1513,
+    "hoistable_clusters_total": 1841,
+    "zero_edge_lca_clusters": 1100,
+    "zero_edge_lca_token_savings": 81395,
+    "edge_augmented_existing_clusters": 714,
+    "edge_augmented_existing_token_savings": 53708,
+    "synthesized_module_clusters": 27,
+    "synthesized_module_token_savings": 1159,
+    "total_estimated_hoistable_token_savings": 136262,
+    "top_hoist_candidates": [
+      [
+        "decl_clone",
+        "normPow_conv_le_of_dom",
+        "Breakdown.FreqTr.GradSixDecay",
+        [
+          "Breakdown.CertCell.LocalModeIntegrableParts",
+          "Breakdown.FracCell.ModeHeightAxis",
+          "Breakdown.FracCell.ModeRectIntegrable",
+          "Breakdown.FracCell.ReductionLossSupNorm",
+          "Breakdown.FracCell.StrainFaceSideStripIntegrable",
+          "Breakdown.FracCert.SixthGradientBound"
+        ],
+        4172,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "cross_tail_le",
+        "Breakdown.FreqTr.GradSixDecay",
+        [
+          "Breakdown.CertCell.LocalModeIntegrableParts",
+          "Breakdown.FracCell.ModeHeightAxis",
+          "Breakdown.FracCell.ModeRectIntegrable",
+          "Breakdown.FracCell.StrainFaceSideStripIntegrable",
+          "Breakdown.FracCert.SixthGradientBound"
+        ],
+        3153,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "normPow_convolution_le",
+        "Breakdown.Base.Realization",
+        [
+          "Breakdown.FracCell.RayWeak",
+          "Breakdown.FracCell.ReductionAdjointMollifySecondApprox",
+          "Breakdown.FracCell.ReductionLossKernelPotentialApprox",
+          "Breakdown.FracCert.InverseSquare",
+          "Breakdown.FracCert.QuadraticSquare"
+        ],
+        2954,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "mollify_fderiv_apply",
+        "Breakdown.FracCert.Defs",
+        [
+          "Breakdown.CertCell.LocalModeIntegrableParts",
+          "Breakdown.FracCell.ModeHeightAxis",
+          "Breakdown.FracCell.ModeRectIntegrable",
+          "Breakdown.FracCell.ReductionLossSupNorm",
+          "Breakdown.FracCell.StrainFaceSideStripIntegrable",
+          "Breakdown.FracCert.QuadraticSquare",
+          "Breakdown.FracCert.SixthGradientBound"
+        ],
+        2709,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "integrable_of_near_far",
+        "Breakdown.Frac.TorusSymmetry",
+        [
+          "Breakdown.Frac.OpSymmetry",
+          "Breakdown.Frac.OpSymmetryRapid",
+          "Breakdown.Frac.SpaceSolenoidal",
+          "Breakdown.Frac.TorusSymmetry",
+          "Breakdown.FracCell.GivenProfilePowerModulusBound",
+          "Breakdown.FracCert.DriftPowerSolenoidal"
+        ],
+        2526,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "tail_tendsto",
+        "Breakdown.FreqTr.GradSixDecay",
+        [
+          "Breakdown.CertCell.LocalModeIntegrableParts",
+          "Breakdown.FracCell.ModeHeightAxis",
+          "Breakdown.FracCell.ModeRectIntegrable",
+          "Breakdown.FracCell.ReductionLossSupNorm",
+          "Breakdown.FracCell.StrainFaceSideStripIntegrable",
+          "Breakdown.FracCert.SixthGradientBound"
+        ],
+        2292,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "norm_remainder_le_far",
+        "Breakdown.Frac.TorusSymmetry",
+        [
+          "Breakdown.Frac.NNiceField",
+          "Breakdown.Frac.OpSymmetry",
+          "Breakdown.Frac.OpSymmetryRapid",
+          "Breakdown.Frac.SpaceSolenoidal",
+          "Breakdown.Frac.TorusSymmetry",
+          "Breakdown.FracCell.GivenProfilePowerModulusBound"
+        ],
+        2008,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "mollify_fderiv_apply",
+        "Breakdown.FracCert.Defs",
+        [
+          "Breakdown.FracCell.RayWeak",
+          "Breakdown.FracCell.ReductionAdjointFrameMirrorLeaves",
+          "Breakdown.FracCell.ReductionLossKernelPotentialApprox",
+          "Breakdown.FracCert.InverseSquare"
+        ],
+        1314,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "vel_int",
+        "Breakdown.FracCell.ModeHeightAxis",
+        [
+          "Breakdown.FracCell.CornerIndependenceParts",
+          "Breakdown.FracCell.ModeHeightAxis"
+        ],
+        1113,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "sum_integral_le",
+        "Breakdown.FreqTr.GradSixDecay",
+        [
+          "Breakdown.CertCell.LocalModeIntegrableParts",
+          "Breakdown.FracCell.ModeHeightAxis",
+          "Breakdown.FracCell.ModeRectIntegrable",
+          "Breakdown.FracCell.ReductionLossSupNorm",
+          "Breakdown.FracCell.StrainFaceSideStripIntegrable",
+          "Breakdown.FracCert.SixthGradientBound"
+        ],
+        1092,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "vd_mode_of_deriv",
+        "Breakdown.FracCell.LayoutRowViscousSides",
+        [
+          "Breakdown.FracCell.LayoutRowValueVolume",
+          "Breakdown.FracCell.LayoutRowViscousSides",
+          "Breakdown.FracCell.LayoutRowVolumeSplit"
+        ],
+        1078,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "memLp_col2",
+        "Breakdown.FracCell.CellDensityModesWeak",
+        [
+          "Breakdown.CertCell.LocalModeWeak",
+          "Breakdown.FracCell.CellDensityModesWeak",
+          "Breakdown.FracCell.HeightModeWeak",
+          "Breakdown.FracCell.ModeRadialPartsA",
+          "Breakdown.FracCell.ModeWeakIdentity"
+        ],
+        1064,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "pin_exp_arg",
+        "Breakdown.FracCell.GivenAuxPinSmoothLocalLeaves",
+        [
+          "Breakdown.FracCell.GivenAuxAtomGradOff",
+          "Breakdown.FracCell.GivenAuxAtomSlopeLocal",
+          "Breakdown.FracCell.GivenAuxAtomSlopeNear",
+          "Breakdown.FracCell.GivenAuxDualPartsRestOpenLeaves",
+          "Breakdown.FracCell.GivenAuxPinSmoothLocal",
+          "Breakdown.FracCell.GivenAuxPinSmoothLocalLeaves",
+          "Breakdown.FracCell.GivenProfileFarModeSplit"
+        ],
+        1018,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "piece_sum_mul_le",
+        "Breakdown.Cert.CoerciveSmoothPieceEpsCore",
+        [
+          "Breakdown.Cert.CoerciveSmoothPieceEpsCore",
+          "Breakdown.Cert.ExtendedCoercivePieceEpsSumSecondPartials"
+        ],
+        998,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "trig_expand",
+        "Breakdown.FracCell.LayoutRowValuePressure",
+        [
+          "Breakdown.FracCell.LayoutRowValuePressure",
+          "Breakdown.FracCell.LayoutRowValueVolume"
+        ],
+        925,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "pinReducedZero",
+        "Breakdown.FracCell.GivenAuxPinSmooth",
+        [
+          "Breakdown.FracCell.GivenAuxPinCore",
+          "Breakdown.FracCell.GivenAuxPinSmooth"
+        ],
+        864,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "weak_of_slopeBound",
+        "Breakdown.FracCell.GivenAuxDualPartsRest",
+        [
+          "Breakdown.FracCell.GivenAuxDualParts",
+          "Breakdown.FracCell.GivenAuxDualPartsRest"
+        ],
+        860,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "high_pointwise",
+        "Breakdown.CertCell.AssemblyPotentialModelTorus",
+        [
+          "Breakdown.CertCell.AssemblyPotentialModelTorus",
+          "Breakdown.CertCell.AssemblyPotentialModelTorusLong"
+        ],
+        858,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "scale",
+        "Breakdown.FracCell.HeightModeWeak",
+        [
+          "Breakdown.CertCell.LocalFaceTurn",
+          "Breakdown.CertCell.LocalModeWeak",
+          "Breakdown.FracCell.HeightModeWeak",
+          "Breakdown.FracCell.ModeHeightParts",
+          "Breakdown.FracCell.ModeRadialPartsA",
+          "Breakdown.FracCell.ModeWeakIdentity",
+          "Breakdown.FracCell.StrainFaceRadialTurn"
+        ],
+        838,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "power_aesm_uncurry_of_continuousOn",
+        "Breakdown.Uniqueness.RegAprioriAuxEnergyPart1",
+        [
+          "Breakdown.Frac.RegPowerPointwise",
+          "Breakdown.Uniqueness.RegAprioriAuxEnergyPart3"
+        ],
+        765,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "locSlope_bilin",
+        "Breakdown.FracCell.GivenProfileBoundsFieldParts",
+        [
+          "Breakdown.CertCell.ShapeTypeOneDecay",
+          "Breakdown.FracCell.GivenProfileBoundsFieldParts"
+        ],
+        760,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "le_of_hasDerivAt_le_linear",
+        "Breakdown.Uniqueness.SmoothUniqueness",
+        [
+          "Breakdown.Frac.SpaceUniqueness",
+          "Breakdown.Uniqueness.SmoothUniqueness"
+        ],
+        733,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "col_weak",
+        "Breakdown.FracCell.ModeRectIntegrable",
+        [
+          "Breakdown.FracCell.ModeRectIntegrable",
+          "Breakdown.FracCell.StrainFaceSideStripIntegrable"
+        ],
+        727,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "sq_integral_le",
+        "Breakdown.FracCell.ModeVelSquare",
+        [
+          "Breakdown.FracCell.ModeVelSquare",
+          "Breakdown.FracCell.UnresolvedEnergy"
+        ],
+        714,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "exists_bound_translate",
+        "Breakdown.Frac.SpaceSolenoidal",
+        [
+          "Breakdown.Frac.OpSymmetry",
+          "Breakdown.Frac.SpaceSolenoidal"
+        ],
+        613,
+        false,
+        false
+      ]
+    ]
+  },
+  "buckmaster_uniqueness_249": {
+    "file_count": 249,
+    "import_edge_count": 458,
+    "max_dag_depth": 20,
+    "root_module_count": 8,
+    "leaf_module_count": 1,
+    "dual_oracle_pairs_verified": 62001,
+    "total_corpus_lines": 39084,
+    "total_corpus_tokens": 513536,
+    "isomorphic_proof_body_clusters": 32,
+    "cross_file_decl_clone_clusters": 62,
+    "cross_file_have_clone_clusters": 34,
+    "hoistable_clusters_total": 62,
+    "zero_edge_lca_clusters": 20,
+    "zero_edge_lca_token_savings": 758,
+    "edge_augmented_existing_clusters": 42,
+    "edge_augmented_existing_token_savings": 1671,
+    "synthesized_module_clusters": 0,
+    "synthesized_module_token_savings": 0,
+    "total_estimated_hoistable_token_savings": 2429,
+    "top_hoist_candidates": [
+      [
+        "decl_clone",
+        "aesm_longitudinal",
+        "Breakdown.FreqTr.H1Consistency",
+        [
+          "Breakdown.FreqTr.EmbedMem",
+          "Breakdown.FreqTr.H1Consistency",
+          "Breakdown.Uniqueness.RegEmbed",
+          "Breakdown.Uniqueness.RegIdentifyAuxDivFree"
+        ],
+        313,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "rpow_half_sq",
+        "Breakdown.Uniqueness.RegToolkit",
+        [
+          "Breakdown.Uniqueness.RegAprioriAuxMildPart2",
+          "Breakdown.Uniqueness.RegLocalAuxEstPart1",
+          "Breakdown.Uniqueness.RegLocalAuxEstPart3",
+          "Breakdown.Uniqueness.RegPersistAuxProductBound"
+        ],
+        116,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "convC_congr_ae'",
+        "Breakdown.Uniqueness.RegPhysAuxProductPart1",
+        [
+          "Breakdown.Uniqueness.RegLocalAuxSymm",
+          "Breakdown.Uniqueness.RegPhysAuxProductPart1"
+        ],
+        110,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "rpow_two_eq",
+        "Breakdown.Uniqueness.RegLocalAuxSymm",
+        [
+          "Breakdown.Uniqueness.RegLocalAuxCurvePart1",
+          "Breakdown.Uniqueness.RegLocalAuxCurvePart4",
+          "Breakdown.Uniqueness.RegLocalAuxCurvePart5"
+        ],
+        99,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "fieldOp_id_ae",
+        "Breakdown.FreqTr.BilinTestFormula",
+        [
+          "Breakdown.FreqTr.BilinH1",
+          "Breakdown.FreqTr.BilinTestFormula"
+        ],
+        96,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "bilinX_spec",
+        "Breakdown.FreqTr.BilinShift",
+        [
+          "Breakdown.FreqTr.BilinH1",
+          "Breakdown.FreqTr.BilinShift",
+          "Breakdown.FreqTr.BilinTestFormula"
+        ],
+        84,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "hasCompactSupport_divergence_field",
+        "Breakdown.Uniqueness.PressureContinuity",
+        [
+          "Breakdown.Uniqueness.PressureContinuity",
+          "Breakdown.Uniqueness.PressureReplace"
+        ],
+        76,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "ae_comp_neg",
+        "Breakdown.FreqTr.H1Consistency",
+        [
+          "Breakdown.FreqTr.EmbedMem",
+          "Breakdown.FreqTr.H1Consistency",
+          "Breakdown.Uniqueness.RegEmbed"
+        ],
+        70,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "norm_cmul_le",
+        "Breakdown.FreqTr.H1Consistency",
+        [
+          "Breakdown.FreqTr.EmbedMem",
+          "Breakdown.FreqTr.H1Consistency",
+          "Breakdown.Uniqueness.RegEmbed"
+        ],
+        70,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "hsNormSq_add_le'",
+        "Breakdown.Uniqueness.RegPersistAux",
+        [
+          "Breakdown.Uniqueness.RegPersist",
+          "Breakdown.Uniqueness.RegPersistAux"
+        ],
+        70,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "freqVec_apply",
+        "Breakdown.Uniqueness.RegToolkit",
+        [
+          "Breakdown.Uniqueness.RegAprioriAuxMildPart1",
+          "Breakdown.Uniqueness.RegLocalAuxEstPart3",
+          "Breakdown.Uniqueness.RegLocalAuxSymm"
+        ],
+        65,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "toLpOrZero_ae",
+        "Breakdown.FreqTr.BilinTestFormula",
+        [
+          "Breakdown.FreqTr.BilinH1",
+          "Breakdown.FreqTr.BilinTestFormula"
+        ],
+        62,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "gradSymbol_norm_le",
+        "Breakdown.FreqTr.EmbedDilate",
+        [
+          "Breakdown.FreqTr.EmbedDilate",
+          "Breakdown.FreqTr.EmbedNorm"
+        ],
+        61,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "hsNormSq_mono",
+        "Breakdown.Uniqueness.RegLocalAuxSymm",
+        [
+          "Breakdown.Uniqueness.RegLocalAuxEstPart3",
+          "Breakdown.Uniqueness.RegLocalAuxEstPart4"
+        ],
+        61,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "inner_freqVec_eq",
+        "Breakdown.Uniqueness.RegIdentifyAuxDivFree",
+        [
+          "Breakdown.Uniqueness.RegEmbed",
+          "Breakdown.Uniqueness.RegIdentifyAuxDivFree"
+        ],
+        60,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "tendsto_rpow_half",
+        "Breakdown.Uniqueness.RegIdentifyAuxCont",
+        [
+          "Breakdown.Uniqueness.RegCurveAuxPointwise",
+          "Breakdown.Uniqueness.RegIdentifyAuxCont"
+        ],
+        57,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "aesm_comp",
+        "Breakdown.Uniqueness.RegToolkit",
+        [
+          "Breakdown.Uniqueness.RegAprioriAuxMildPart4",
+          "Breakdown.Uniqueness.RegConcat"
+        ],
+        56,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "norm_unitVector_2",
+        "Breakdown.Base.Realization",
+        [
+          "Breakdown.FreqTr.GradSixDecay",
+          "Breakdown.FreqTr.NiceApprox",
+          "Breakdown.Profile.Slice",
+          "Breakdown.Uniqueness.CutoffBounds",
+          "Breakdown.Uniqueness.FundSolEnergyAux",
+          "Breakdown.Uniqueness.PressureAverageAuxBound"
+        ],
+        53,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "continuous_secondPartial_of_smooth",
+        "Breakdown.Uniqueness.CutoffBounds",
+        [
+          "Breakdown.Uniqueness.PressureContinuity",
+          "Breakdown.Uniqueness.SelfStress"
+        ],
+        50,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "phiFactor_nonneg",
+        "Breakdown.FreqTr.BilinCompact",
+        [
+          "Breakdown.FreqTr.BilinCompact",
+          "Breakdown.FreqTr.BilinDilate",
+          "Breakdown.FreqTr.BilinH1",
+          "Breakdown.FreqTr.BilinTestFormula"
+        ],
+        47,
+        false,
+        false
+      ],
+      [
+        "have_clone",
+        "shared_hsub",
+        "Breakdown.Uniqueness.RegLocalAuxFix",
+        [
+          "Breakdown.Uniqueness.RegLocal",
+          "Breakdown.Uniqueness.RegLocalAuxFix"
+        ],
+        42,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "inner_complexifyVec",
+        "Breakdown.FreqTr.BilinH1",
+        [
+          "Breakdown.FreqTr.BilinH1",
+          "Breakdown.FreqTr.BilinTestFormula"
+        ],
+        41,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "continuous_cmul",
+        "Breakdown.FreqTr.H1Consistency",
+        [
+          "Breakdown.FreqTr.EmbedMem",
+          "Breakdown.FreqTr.H1Consistency",
+          "Breakdown.Uniqueness.RegEmbed"
+        ],
+        39,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "iteratedFDeriv_two_diag_2",
+        "Breakdown.Base.Realization",
+        [
+          "Breakdown.FreqTr.PairingByParts",
+          "Breakdown.Profile.Parts"
+        ],
+        38,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_h1",
+        "Breakdown.FreqTr.BilinH1",
+        [
+          "Breakdown.FreqTr.BilinH1",
+          "Breakdown.FreqTr.BilinTestFormula"
+        ],
+        37,
+        false,
+        false
+      ]
+    ]
+  },
+  "openai_navier_stokes_2659": {
+    "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+    "file_count": 2659,
+    "import_edge_count": 6105,
+    "max_dag_depth": 96,
+    "root_module_count": 75,
+    "leaf_module_count": 38,
+    "dual_oracle_pairs_verified": 7070281,
+    "total_corpus_lines": 641332,
+    "total_corpus_tokens": 7217259,
+    "isomorphic_proof_body_clusters": 426,
+    "cross_file_decl_clone_clusters": 413,
+    "cross_file_have_clone_clusters": 343,
+    "hoistable_clusters_total": 222,
+    "zero_edge_lca_clusters": 169,
+    "zero_edge_lca_token_savings": 5092,
+    "edge_augmented_existing_clusters": 52,
+    "edge_augmented_existing_token_savings": 3902,
+    "synthesized_module_clusters": 1,
+    "synthesized_module_token_savings": 9,
+    "total_estimated_hoistable_token_savings": 9003,
+    "top_hoist_candidates": [
+      [
+        "decl_clone",
+        "nat_le_infty",
+        "NavierStokes.GaussianTailFlat",
+        [
+          "NavierStokes.ActualCurrentParticularBounds",
+          "NavierStokes.ActualParticularControl",
+          "NavierStokes.ActualPhaseJetBounds",
+          "NavierStokes.ActualPrimaryBounds",
+          "NavierStokes.ActualSignedGeometry",
+          "NavierStokes.BaseStressClasses",
+          "NavierStokes.CartesianCopySource",
+          "NavierStokes.CommonCoverClass",
+          "NavierStokes.CurrentParticularLabelBounds",
+          "NavierStokes.CutStageEstimates",
+          "NavierStokes.FlatDyadicExtension",
+          "NavierStokes.GaussianTailFlat",
+          "NavierStokes.InitialDyadicSource",
+          "NavierStokes.LabelSumBounds",
+          "NavierStokes.LocalPhysicalCopyBounds",
+          "NavierStokes.NativeBandExtension",
+          "NavierStokes.NativeDyadicRegularity",
+          "NavierStokes.OffplaneJetExtensions",
+          "NavierStokes.ParticularWaveBounds",
+          "NavierStokes.PhaseJetBounds",
+          "NavierStokes.PhysicalClassBounds",
+          "NavierStokes.PhysicalCopyBounds",
+          "NavierStokes.PhysicalResidualJetBounds",
+          "NavierStokes.PhysicalStageBounds",
+          "NavierStokes.PrimaryCopyBounds",
+          "NavierStokes.PrimaryPulseBounds",
+          "NavierStokes.WaveEnvelopeTransport",
+          "NavierStokes.WholeDomainHeatBounds"
+        ],
+        620,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "nat_le_infty",
+        "NavierStokes.PeriodicUniqueness",
+        [
+          "NavierStokes.BaseExterior",
+          "NavierStokes.BaseResidual",
+          "NavierStokes.CandidateConsequences",
+          "NavierStokes.GenericEndpointExtension",
+          "NavierStokes.LocalSignedRequest",
+          "NavierStokes.NaturalCore",
+          "NavierStokes.ParametricRadialExtension",
+          "NavierStokes.PeriodicSobolev",
+          "NavierStokes.PeriodicUniqueness",
+          "NavierStokes.PhysicalCoordinateBounds",
+          "NavierStokes.R3.CompactEnergy",
+          "NavierStokes.R3.ConservativeDifference",
+          "NavierStokes.R3.LocalizedDifferenceEnergy",
+          "NavierStokes.R3.LocalizedLaplacian",
+          "NavierStokes.R3.LocalizedTransport",
+          "NavierStokes.R3.PressureRecoveryHelpers",
+          "NavierStokes.R3.PressureTemporalIdentity",
+          "NavierStokes.SpacetimeGluing",
+          "NavierStokes.SpatialLocalization",
+          "NavierStokes.SupportedParameterExtension"
+        ],
+        521,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "homogeneous_unique",
+        "Euler.PacketPrimaryFactorization",
+        [
+          "Euler.PacketForwardFactorization",
+          "Euler.PacketPrimaryFactorization",
+          "Euler.PacketPrimaryUncut"
+        ],
+        495,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "nat_le_infty",
+        "NavierStokes.WeightedQuotients",
+        [
+          "NavierStokes.CurlClassBounds",
+          "NavierStokes.EdgeWeightJets",
+          "NavierStokes.EvenSmoothDescent",
+          "NavierStokes.LocalizedWaveBounds",
+          "NavierStokes.ModulatedHistories",
+          "NavierStokes.NaturalCoefficientBridge",
+          "NavierStokes.PeriodizedWaveBounds",
+          "NavierStokes.PhysicalGraphBounds",
+          "NavierStokes.PhysicalWaveSum",
+          "NavierStokes.PolarCharts",
+          "NavierStokes.RenormalizedHeatMoment",
+          "NavierStokes.ShapeTransition",
+          "NavierStokes.SharpCurrentModeJets",
+          "NavierStokes.SharpCurrentPhysicalPhase",
+          "NavierStokes.SharpGeometricModeJets",
+          "NavierStokes.SharpGraphBounds",
+          "NavierStokes.SharpPhaseJetAlgebra",
+          "NavierStokes.SharpPhysicalCarrier",
+          "NavierStokes.SharpPhysicalLoss",
+          "NavierStokes.SharpPhysicalPhase",
+          "NavierStokes.SharpWaveStageBounds",
+          "NavierStokes.SignedCopyBounds",
+          "NavierStokes.SignedStressPrimitive",
+          "NavierStokes.WeightedQuotients"
+        ],
+        430,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "iteratedFDeriv_pair",
+        "NavierStokes.PhysicalGraphBounds",
+        [
+          "NavierStokes.BaseChartJets",
+          "NavierStokes.PhysicalGraphBounds",
+          "NavierStokes.SlowBorelBase"
+        ],
+        378,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "infty_add_one_le",
+        "NavierStokes.PeriodicUniqueness",
+        [
+          "NavierStokes.GenericEndpointExtension",
+          "NavierStokes.NaturalCore",
+          "NavierStokes.PeriodicUniqueness",
+          "NavierStokes.PhysicalCoordinateBounds",
+          "NavierStokes.R3.CompactEnergy",
+          "NavierStokes.R3.ConservativeDifference",
+          "NavierStokes.R3.H3CompactHelpers",
+          "NavierStokes.R3.LocalizedDifferenceEnergy",
+          "NavierStokes.R3.PressureTemporalIdentity",
+          "NavierStokes.SpacetimeGluing"
+        ],
+        326,
+        false,
+        false
+      ],
+      [
+        "have_clone",
+        "shared_hx",
+        "Euler.PacketForwardGeometryAssembly",
+        [
+          "Euler.PacketForwardGeometryLowBounds",
+          "Euler.PacketGeometryLowBounds"
+        ],
+        171,
+        false,
+        false
+      ],
+      [
+        "have_clone",
+        "shared_ha",
+        "Euler.PacketExactShearError",
+        [
+          "Euler.PacketExactGlobalShear",
+          "Euler.PacketExactPressureError",
+          "Euler.PacketExactShearError",
+          "Euler.PacketForwardExactPressureError",
+          "Euler.PacketForwardGlobalShear"
+        ],
+        169,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "direction_norm_bound",
+        "Euler.TransversePacketCorrector",
+        [
+          "Euler.TransversePacketCorrectorBounds",
+          "Euler.TransversePacketForwardFullBounds",
+          "Euler.TransversePacketJoinedCorrectorBounds",
+          "Euler.TransversePacketJoinedFullBounds",
+          "Euler.TransversePacketPrimaryFullBounds"
+        ],
+        151,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_hXd",
+        "Euler.PacketInitializedPhysicalFieldsChoice",
+        [
+          "Euler.PacketExactGlobalChoice",
+          "Euler.PacketForwardInitializedFlowAndShear",
+          "Euler.PacketForwardInitializedFlowBounds",
+          "Euler.PacketInitializedFlowAndShear"
+        ],
+        121,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "power_ratio_le",
+        "NavierStokes.BorelExtension",
+        [
+          "NavierStokes.BorelExtension",
+          "NavierStokes.SpatialBorelExtension"
+        ],
+        118,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "exists_prefix_gain",
+        "NavierStokes.DiagonalJetBounds",
+        [
+          "NavierStokes.DiagonalJetBounds",
+          "NavierStokes.DiagonalJetBoundsNoOptions"
+        ],
+        114,
+        false,
+        false
+      ],
+      [
+        "have_clone",
+        "shared_hd",
+        "NavierStokes.PulseAmplitude",
+        [
+          "NavierStokes.CorrectedPulseAmplitude",
+          "NavierStokes.PulseAmplitude"
+        ],
+        113,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "nat_le_smooth",
+        "NavierStokes.ParametricKernelBounds",
+        [
+          "NavierStokes.ParametricKernelBounds",
+          "NavierStokes.RadialPullback",
+          "NavierStokes.TemporalMeanUpdate",
+          "NavierStokes.UniformFourierAlias",
+          "NavierStokes.WeightedRadialPrimitive"
+        ],
+        113,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "frame_smooth_mono",
+        "NavierStokes.ActualParticularControl",
+        [
+          "NavierStokes.ActualParticularControl",
+          "NavierStokes.ScaledActualParticularControl"
+        ],
+        111,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_hC",
+        "Euler.PacketPrimaryGradeBounds",
+        [
+          "Euler.PacketForwardInitializedCorrectionChoice",
+          "Euler.PacketForwardInitializedCorrectionEstimates",
+          "Euler.PacketForwardInitializedFlowAndShear",
+          "Euler.PacketForwardInitializedFlowBounds",
+          "Euler.PacketForwardRadiusPolynomial",
+          "Euler.PacketInitializedRadiusPolynomial"
+        ],
+        108,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "nat_le_infty",
+        "NavierStokes.BorelExtension",
+        [
+          "NavierStokes.BorelExtension",
+          "NavierStokes.BoundaryCoordinates",
+          "NavierStokes.MatchingDebtBounds",
+          "NavierStokes.SpatialBorelExtension"
+        ],
+        101,
+        false,
+        false
+      ],
+      [
+        "decl_clone",
+        "time_envelope_mono",
+        "Euler.PacketLiftedCoefficient",
+        [
+          "Euler.PacketLiftedTimeBounds",
+          "Euler.StaticEulerGevrey"
+        ],
+        96,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "radialCoordinate_image",
+        "NavierStokes.PulseAmplitude",
+        [
+          "NavierStokes.CorrectedPulseAmplitude",
+          "NavierStokes.PulseAmplitude"
+        ],
+        90,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "angularHistory_integrable",
+        "NavierStokes.HeatTailHistoryLimits",
+        [
+          "NavierStokes.HeatTailHistoryLimits",
+          "NavierStokes.TerminalHistoryBridge"
+        ],
+        87,
+        false,
+        true
+      ],
+      [
+        "decl_clone",
+        "hasDerivWithinAt_submodule_iff",
+        "Euler.MeanSpatialTimeDerivative",
+        [
+          "Euler.MeanPathTimeDerivative",
+          "Euler.MeanSpatialTimeDerivative"
+        ],
+        86,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_hjp",
+        "Euler.PacketSourceScaleBounds",
+        [
+          "Euler.PacketInitialScaleSummability",
+          "Euler.PacketSourceParameterScales",
+          "Euler.PacketSourceScaleBounds"
+        ],
+        84,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_hden",
+        "NavierStokes.AxisEvaluation",
+        [
+          "NavierStokes.AxisEvaluation",
+          "NavierStokes.AxisHolomorphic"
+        ],
+        82,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_hd",
+        "NavierStokes.SlotColoring",
+        [
+          "NavierStokes.ActualSignedGeometry",
+          "NavierStokes.CommonCoverClass",
+          "NavierStokes.SlotColoring"
+        ],
+        82,
+        false,
+        true
+      ],
+      [
+        "have_clone",
+        "shared_hp",
+        "Euler.PacketSourceScaleBounds",
+        [
+          "Euler.PacketInitialScaleSummability",
+          "Euler.PacketSourceParameterScales",
+          "Euler.PacketSourceScaleBounds"
+        ],
+        82,
+        false,
+        true
+      ]
+    ]
+  },
+  "navier_stokes_kernel_verified_slice": {
+    "modules": [
+      "Breakdown.Uniqueness.RegToolkit",
+      "Breakdown.Uniqueness.RegLocalAuxSymm",
+      "Breakdown.Uniqueness.RegLocalAuxCurvePart1",
+      "Breakdown.Uniqueness.RegLocalAuxCurvePart4",
+      "Breakdown.Uniqueness.RegLocalAuxCurvePart5",
+      "Breakdown.Uniqueness.RegEmbedAux",
+      "Breakdown.Uniqueness.RegEmbed",
+      "Breakdown.Uniqueness.RegIdentifyAuxDivFree"
+    ],
+    "committed": [
+      {
+        "cluster_id": "decl:e2499a26be15ae61",
+        "host_module": "Breakdown.Uniqueness.RegIdentifyAuxDivFree",
+        "is_synthesized_module": false,
+        "hoisted_fqn": "Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.aestronglyMeasurable_longitudinal",
+        "saved_tokens": 111,
+        "saved_lines": 10,
+        "saved_energy": 118.0,
+        "saved_file_lzma_bytes": 64,
+        "saved_joint_lzma_bytes": 4
+      },
+      {
+        "cluster_id": "decl:586a3c413c57b06f",
+        "host_module": "Breakdown.Uniqueness.RegLocalAuxSymm",
+        "is_synthesized_module": false,
+        "hoisted_fqn": "Breakdown.SmoothFlow.rpow_two_eq",
+        "saved_tokens": 99,
+        "saved_lines": 6,
+        "saved_energy": 96.0,
+        "saved_file_lzma_bytes": 64,
+        "saved_joint_lzma_bytes": 12
+      },
+      {
+        "cluster_id": "decl:2c4f03404de38bf8",
+        "host_module": "Breakdown.Uniqueness.RegIdentifyAuxDivFree",
+        "is_synthesized_module": false,
+        "hoisted_fqn": "Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.inner_freqVec_eq",
+        "saved_tokens": 62,
+        "saved_lines": 5,
+        "saved_energy": 61.0,
+        "saved_file_lzma_bytes": 68,
+        "saved_joint_lzma_bytes": -8
+      },
+      {
+        "cluster_id": "decl:cdee9f2e55c60957",
+        "host_module": "Breakdown.Uniqueness.RegIdentifyAuxDivFree",
+        "is_synthesized_module": false,
+        "hoisted_fqn": "Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.norm_freqVec_eq",
+        "saved_tokens": 28,
+        "saved_lines": 3,
+        "saved_energy": 27.0,
+        "saved_file_lzma_bytes": 20,
+        "saved_joint_lzma_bytes": 8
+      }
+    ],
+    "rejected": [],
+    "total_saved_tokens": 300,
+    "total_saved_lines": 24,
+    "total_saved_energy": 302.0,
+    "total_saved_file_lzma_bytes": 216,
+    "total_saved_joint_lzma_bytes": 16,
+    "verified_public_axioms": {
+      "Breakdown.SmoothFlow.coe_embedX_physField": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.continuous_convC": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.convC_sub_left": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.convC_sub_right": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.enorm_convC_le": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.integrable_convC_integrand": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.isH1Field_physField": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.isHsCurve_congr": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.nonlinSymbol_congr_ae": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.nonlinSymbol_div": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.nonlinSymbol_neg": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.norm_embedX_physField_sq": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.varConstIntegral_isHsCurve": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.varConstMap_self": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Breakdown.SmoothFlow.varConstMap_solenoidal": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "diffs": {
+      "Breakdown.Uniqueness.RegEmbed": "--- a/Breakdown/Uniqueness/RegEmbed.lean\n+++ b/Breakdown/Uniqueness/RegEmbed.lean\n@@ -1,6 +1,7 @@\n import Breakdown.Uniqueness.RegToolkit\n import Breakdown.FreqTr.StatementsBilinFormula\n import Breakdown.Uniqueness.RegEmbedAux\n+import Breakdown.Uniqueness.RegIdentifyAuxDivFree\n \n open scoped ContDiff ENNReal FourierTransform Topology\n open MeasureTheory Set Real Filter\n@@ -135,38 +136,19 @@\n     (fun \u03be => u (-\u03be)) =\u1d50[volume] fun \u03be => v (-\u03be) :=\n   (Measure.measurePreserving_neg (volume : Measure Space)).quasiMeasurePreserving.ae_eq_comp h\n \n-private theorem inner_freqVec (\u03be : Space) (z : CSpace) :\n-    inner \u2102 (freqVec \u03be) z = \u2211 i, ((\u03be i : \u211d) : \u2102) * z i := by\n-  simp [freqVec, complexifyVec, PiLp.inner_apply, Complex.conj_ofReal]\n-  exact Finset.sum_congr rfl fun i _ => mul_comm _ _\n-\n-private theorem norm_freqVec' (\u03be : Space) : \u2016freqVec \u03be\u2016 = \u2016\u03be\u2016 := by\n-  simp [EuclideanSpace.norm_eq, freqVec, complexifyVec]\n-\n private theorem norm_longitudinal_le' (\u03be : Space) : \u2016longitudinal \u03be\u2016 \u2264 1 := by\n   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => ?_\n   show \u2016((\u2016\u03be\u2016 ^ 2)\u207b\u00b9 : \u211d) \u2022 (inner \u2102 (freqVec \u03be) z \u2022 freqVec \u03be)\u2016 \u2264 1 * \u2016z\u2016\n-  rw [norm_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity), norm_freqVec', one_mul]\n+  rw [norm_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity), Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.norm_freqVec_eq, one_mul]\n   rcases eq_or_ne \u2016\u03be\u2016 0 with h | h\n   \u00b7 simp [h]\n   \u00b7 have hi : \u2016inner \u2102 (freqVec \u03be) z\u2016 \u2264 \u2016\u03be\u2016 * \u2016z\u2016 := by\n       have := norm_inner_le_norm (\ud835\udd5c := \u2102) (freqVec \u03be) z\n-      rwa [norm_freqVec'] at this\n+      rwa [Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.norm_freqVec_eq] at this\n     have hp : 0 < \u2016\u03be\u2016 := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h)\n     calc (\u2016\u03be\u2016 ^ 2)\u207b\u00b9 * (\u2016inner \u2102 (freqVec \u03be) z\u2016 * \u2016\u03be\u2016) \u2264 (\u2016\u03be\u2016 ^ 2)\u207b\u00b9 * ((\u2016\u03be\u2016 * \u2016z\u2016) * \u2016\u03be\u2016) := by\n           gcongr\n       _ = \u2016z\u2016 := by field_simp\n-\n-private theorem aesm_longitudinal' : AEStronglyMeasurable longitudinal volume := by\n-  have hL : Continuous fun \u03be : Space =>\n-      ((ContinuousLinearMap.smulRight (innerSL \u2102 (freqVec \u03be)) (freqVec \u03be)).restrictScalars \u211d :\n-        CSpace \u2192L[\u211d] CSpace) :=\n-    continuous_clm_apply.2 fun z => by\n-      show Continuous fun \u03be : Space => inner \u2102 (freqVec \u03be) z \u2022 freqVec \u03be\n-      have hv : Continuous freqVec := complexifyVec.continuous\n-      fun_prop\n-  have hm : Measurable fun \u03be : Space => ((\u2016\u03be\u2016 ^ 2)\u207b\u00b9 : \u211d) := by fun_prop\n-  exact hm.aestronglyMeasurable.smul hL.aestronglyMeasurable\n \n private theorem ofGrad_physField_mem (hR : FieldOpRealized) {f : Space \u2192 CSpace}\n     (hm : AEStronglyMeasurable f volume) (hs : IsSolenoidalSymbol f) (hf : \u2200 m, hsNormSq m f < \u22a4) :\n@@ -194,8 +176,8 @@\n       rw [b]\n       simp only [longitudinal, FunLike.coe_smul, Pi.smul_apply,\n         ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,\n-        inner_smul_right, inner_freqVec, (hs \u03be).1, mul_zero, zero_smul, smul_zero]\n-    \u00b7 exact aesm_longitudinal'\n+        inner_smul_right, Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.inner_freqVec_eq, (hs \u03be).1, mul_zero, zero_smul, smul_zero]\n+    \u00b7 exact Breakdown.SmoothFlow.Internal.RegIdentifyDivFree.aestronglyMeasurable_longitudinal\n     \u00b7 exact norm_longitudinal_le'\n \n theorem coe_embedX_physField (hR : FieldOpRealized) {f : Space \u2192 CSpace}",
+      "Breakdown.Uniqueness.RegLocalAuxCurvePart1": "--- a/Breakdown/Uniqueness/RegLocalAuxCurvePart1.lean\n+++ b/Breakdown/Uniqueness/RegLocalAuxCurvePart1.lean\n@@ -13,9 +13,6 @@\n \n def varConstIntegral (a : \u211d) (N : \u211d \u2192 Space \u2192 CSpace) (t : \u211d) (\u03be : Space) : CSpace :=\n   \u222b s in a..t, ((heatSymbol (t - s) \u03be : \u211d) : \u2102) \u2022 N s \u03be\n-\n-private theorem rpow_two_eq (x : \u211d\u22650\u221e) : x ^ (2 : \u211d) = x ^ 2 := by\n-  rw [show (2 : \u211d) = ((2 : \u2115) : \u211d) by norm_num, ENNReal.rpow_natCast]\n \n private theorem heat_mul (t s : \u211d) (\u03be : Space) :\n     heatSymbol (t - s) \u03be = heatSymbol t \u03be * heatSymbol (-s) \u03be := by",
+      "Breakdown.Uniqueness.RegLocalAuxCurvePart4": "--- a/Breakdown/Uniqueness/RegLocalAuxCurvePart4.lean\n+++ b/Breakdown/Uniqueness/RegLocalAuxCurvePart4.lean\n@@ -8,9 +8,6 @@\n namespace Breakdown.SmoothFlow\n \n open Breakdown.Freq\n-\n-private theorem rpow_two_eq (x : \u211d\u22650\u221e) : x ^ (2 : \u211d) = x ^ 2 := by\n-  rw [show (2 : \u211d) = ((2 : \u2115) : \u211d) by norm_num, ENNReal.rpow_natCast]\n \n private theorem aesm_comp_sub {q : Space \u2192 \u2102} (hq : AEStronglyMeasurable q volume) (\u03be : Space) :\n     AEStronglyMeasurable (fun \u03b7 => q (\u03be - \u03b7)) volume :=",
+      "Breakdown.Uniqueness.RegLocalAuxCurvePart5": "--- a/Breakdown/Uniqueness/RegLocalAuxCurvePart5.lean\n+++ b/Breakdown/Uniqueness/RegLocalAuxCurvePart5.lean\n@@ -8,9 +8,6 @@\n namespace Breakdown.SmoothFlow\n \n open Breakdown.Freq\n-\n-private theorem rpow_two_eq' (x : \u211d\u22650\u221e) : x ^ (2 : \u211d) = x ^ 2 := by\n-  rw [show (2 : \u211d) = ((2 : \u2115) : \u211d) by norm_num, ENNReal.rpow_natCast]\n \n private theorem eLpNorm_two_eq {f : Space \u2192 \u2102} :\n     eLpNorm f 2 volume = (\u222b\u207b \u03b7, \u2016f \u03b7\u2016\u2091 ^ 2) ^ (1 / 2 : \u211d) := by",
+      "Breakdown.Uniqueness.RegLocalAuxSymm": "--- a/Breakdown/Uniqueness/RegLocalAuxSymm.lean\n+++ b/Breakdown/Uniqueness/RegLocalAuxSymm.lean\n@@ -184,4 +184,7 @@\n       rw [intervalIntegral.integral_congr this, LinearIsometry.intervalIntegral_comp_comm]\n       rfl\n \n+theorem rpow_two_eq (x : \u211d\u22650\u221e) : x ^ (2 : \u211d) = x ^ 2 := by\n+  rw [show (2 : \u211d) = ((2 : \u2115) : \u211d) by norm_num, ENNReal.rpow_natCast]\n+\n end Breakdown.SmoothFlow"
+    }
+  }
+}
