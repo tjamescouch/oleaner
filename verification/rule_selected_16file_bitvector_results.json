@@ -1,0 +1,608 @@
+{
+  "upstream_repo": "https://github.com/tristanbuckmaster/navier-stokes",
+  "upstream_commit": "ad53419de079eb8f95f60313473374624a348546",
+  "protect_public": true,
+  "selected_count": 16,
+  "kept_count": 15,
+  "dropped_count": 1,
+  "quarter_threshold": 3.75,
+  "wins_tokens_ge_1pct_over_B": 7,
+  "wins_compressed_ge_1pct_over_B": 3,
+  "verdict_tokens": "yes",
+  "verdict_compressed": "not shown",
+  "total_wall_s": 357.29,
+  "results": [
+    {
+      "path": "Breakdown/Cert/SupBoundReal.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 115,
+        "raw_tokens": 1350,
+        "energy_tokens": 1424.5,
+        "energy_compressed": 1156,
+        "public_decls": 3,
+        "total_decls": 5
+      },
+      "B_deletion_baseline": {
+        "lines": 115,
+        "raw_tokens": 1350,
+        "energy_tokens": 1424.5,
+        "energy_compressed": 1156,
+        "public_decls": 3,
+        "total_decls": 5
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 112,
+        "raw_tokens": 1325,
+        "energy_tokens": 1391.5,
+        "energy_compressed": 1144,
+        "public_decls": 3,
+        "total_decls": 5
+      },
+      "C_accepted_moves": [
+        "sqrt_radial_weight:delete_have(sqrt_radial_weight,have=0)",
+        "le_half_weighted:inline_have(le_half_weighted,block=root,mode=term,step=0)",
+        "sq_le_of_forall_t:inline_have(sq_le_of_forall_t,block=root.b0,mode=term,step=0)"
+      ],
+      "pct_drop_tokens_vs_B": 2.32,
+      "pct_drop_compressed_vs_B": 1.04,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": true,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 73.06
+    },
+    {
+      "path": "Breakdown/CertCell/PatchRoughTest.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 348,
+        "raw_tokens": 5814,
+        "energy_tokens": 5878.5,
+        "energy_compressed": 4908,
+        "public_decls": 18,
+        "total_decls": 18
+      },
+      "B_deletion_baseline": {
+        "lines": 348,
+        "raw_tokens": 5814,
+        "energy_tokens": 5878.5,
+        "energy_compressed": 4908,
+        "public_decls": 18,
+        "total_decls": 18
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 343,
+        "raw_tokens": 5780,
+        "energy_tokens": 5840.5,
+        "energy_compressed": 4880,
+        "public_decls": 18,
+        "total_decls": 18
+      },
+      "C_accepted_moves": [
+        "exists_strip:inline_have(exists_strip,block=root.b0,mode=term,step=5)",
+        "mollify_apply:automate_decl(mollify_apply,tactic=rfl)",
+        "mollify_norm_le:inline_have(mollify_norm_le,block=root,mode=term,step=1)",
+        "fderiv_mollify:inline_have(fderiv_mollify,block=root,mode=term,step=4)"
+      ],
+      "pct_drop_tokens_vs_B": 0.65,
+      "pct_drop_compressed_vs_B": 0.57,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 48.59
+    },
+    {
+      "path": "Breakdown/Uniqueness/RegAprioriAuxIntegralIneq.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 264,
+        "raw_tokens": 3869,
+        "energy_tokens": 4274.0,
+        "energy_compressed": 3276,
+        "public_decls": 1,
+        "total_decls": 5
+      },
+      "B_deletion_baseline": {
+        "lines": 264,
+        "raw_tokens": 3869,
+        "energy_tokens": 4274.0,
+        "energy_compressed": 3276,
+        "public_decls": 1,
+        "total_decls": 5
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 260,
+        "raw_tokens": 3830,
+        "energy_tokens": 4231.0,
+        "energy_compressed": 3256,
+        "public_decls": 1,
+        "total_decls": 5
+      },
+      "C_accepted_moves": [
+        "lintegral_kernel_eq:inline_have(lintegral_kernel_eq,block=root,mode=term,step=1)",
+        "lpProd_step:inline_have(lpProd_step,block=root,mode=term,step=2)",
+        "lintegral_kernel_eq:merge_adj_rw"
+      ],
+      "pct_drop_tokens_vs_B": 1.01,
+      "pct_drop_compressed_vs_B": 0.61,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 56.71
+    },
+    {
+      "path": "Breakdown/Uniqueness/RegAprioriAuxMildPart2.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 142,
+        "raw_tokens": 2016,
+        "energy_tokens": 2139.5,
+        "energy_compressed": 1996,
+        "public_decls": 1,
+        "total_decls": 3
+      },
+      "B_deletion_baseline": {
+        "lines": 142,
+        "raw_tokens": 2016,
+        "energy_tokens": 2139.5,
+        "energy_compressed": 1996,
+        "public_decls": 1,
+        "total_decls": 3
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 142,
+        "raw_tokens": 2016,
+        "energy_tokens": 2139.5,
+        "energy_compressed": 1996,
+        "public_decls": 1,
+        "total_decls": 3
+      },
+      "C_accepted_moves": [],
+      "pct_drop_tokens_vs_B": 0.0,
+      "pct_drop_compressed_vs_B": 0.0,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 9,
+      "wall_s": 48.32
+    },
+    {
+      "path": "Breakdown/Cert/CompactPerturbation.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 62,
+        "raw_tokens": 727,
+        "energy_tokens": 734.0,
+        "energy_compressed": 932,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_deletion_baseline": {
+        "lines": 62,
+        "raw_tokens": 727,
+        "energy_tokens": 734.0,
+        "energy_compressed": 932,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 59,
+        "raw_tokens": 689,
+        "energy_tokens": 696.0,
+        "energy_compressed": 920,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "C_accepted_moves": [
+        "isUnit_one_add_of_isCompactOperator_of_injective:inline_have(isUnit_one_add_of_isCompactOperator_of_injective,block=root.b0,mode=term,step=4)",
+        "exists_equiv_of_injective_compact_perturbation:inline_have(exists_equiv_of_injective_compact_perturbation,block=root,mode=term,step=3)"
+      ],
+      "pct_drop_tokens_vs_B": 5.18,
+      "pct_drop_compressed_vs_B": 1.29,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": true,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 52.45
+    },
+    {
+      "path": "Breakdown/Cert/FixedPointCount.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 142,
+        "raw_tokens": 1382,
+        "energy_tokens": 1321.0,
+        "energy_compressed": 1512,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_deletion_baseline": {
+        "lines": 142,
+        "raw_tokens": 1382,
+        "energy_tokens": 1321.0,
+        "energy_compressed": 1512,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 141,
+        "raw_tokens": 1376,
+        "energy_tokens": 1311.0,
+        "energy_compressed": 1508,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "C_accepted_moves": [
+        "injective_of_covers:inline_have(injective_of_covers,block=root,mode=term,step=2)"
+      ],
+      "pct_drop_tokens_vs_B": 0.76,
+      "pct_drop_compressed_vs_B": 0.26,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 50.64
+    },
+    {
+      "path": "Breakdown/Cert/WeakCompact.lean",
+      "dropped": true,
+      "drop_reason": "input check failed ({27})",
+      "wall_s": 5.68
+    },
+    {
+      "path": "Breakdown/Defs.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 101,
+        "raw_tokens": 1514,
+        "energy_tokens": 0.0,
+        "energy_compressed": 0,
+        "public_decls": 0,
+        "total_decls": 0
+      },
+      "B_deletion_baseline": {
+        "lines": 101,
+        "raw_tokens": 1514,
+        "energy_tokens": 0.0,
+        "energy_compressed": 0,
+        "public_decls": 0,
+        "total_decls": 0
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 101,
+        "raw_tokens": 1514,
+        "energy_tokens": 0.0,
+        "energy_compressed": 0,
+        "public_decls": 0,
+        "total_decls": 0
+      },
+      "C_accepted_moves": [],
+      "pct_drop_tokens_vs_B": 0.0,
+      "pct_drop_compressed_vs_B": 0.0,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 1,
+      "wall_s": 5.33
+    },
+    {
+      "path": "Breakdown/Held/Statements.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 37,
+        "raw_tokens": 659,
+        "energy_tokens": 0.0,
+        "energy_compressed": 0,
+        "public_decls": 0,
+        "total_decls": 0
+      },
+      "B_deletion_baseline": {
+        "lines": 37,
+        "raw_tokens": 659,
+        "energy_tokens": 0.0,
+        "energy_compressed": 0,
+        "public_decls": 0,
+        "total_decls": 0
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 37,
+        "raw_tokens": 659,
+        "energy_tokens": 0.0,
+        "energy_compressed": 0,
+        "public_decls": 0,
+        "total_decls": 0
+      },
+      "C_accepted_moves": [],
+      "pct_drop_tokens_vs_B": 0.0,
+      "pct_drop_compressed_vs_B": 0.0,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 1,
+      "wall_s": 4.97
+    },
+    {
+      "path": "Breakdown/Spectral/Complexify.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 230,
+        "raw_tokens": 2294,
+        "energy_tokens": 977.0,
+        "energy_compressed": 1112,
+        "public_decls": 26,
+        "total_decls": 28
+      },
+      "B_deletion_baseline": {
+        "lines": 230,
+        "raw_tokens": 2294,
+        "energy_tokens": 977.0,
+        "energy_compressed": 1112,
+        "public_decls": 26,
+        "total_decls": 28
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 229,
+        "raw_tokens": 2286,
+        "energy_tokens": 965.0,
+        "energy_compressed": 1104,
+        "public_decls": 26,
+        "total_decls": 28
+      },
+      "C_accepted_moves": [
+        "eq_ofReal_of_conj_eq:inline_have(eq_ofReal_of_conj_eq,block=root,mode=term,step=0)"
+      ],
+      "pct_drop_tokens_vs_B": 1.23,
+      "pct_drop_compressed_vs_B": 0.72,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 66.35
+    },
+    {
+      "path": "Breakdown/Spectral/ProjectionAlgebra.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 97,
+        "raw_tokens": 1638,
+        "energy_tokens": 1669.5,
+        "energy_compressed": 1376,
+        "public_decls": 2,
+        "total_decls": 5
+      },
+      "B_deletion_baseline": {
+        "lines": 97,
+        "raw_tokens": 1638,
+        "energy_tokens": 1669.5,
+        "energy_compressed": 1376,
+        "public_decls": 2,
+        "total_decls": 5
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 94,
+        "raw_tokens": 1613,
+        "energy_tokens": 1636.5,
+        "energy_compressed": 1364,
+        "public_decls": 2,
+        "total_decls": 5
+      },
+      "C_accepted_moves": [
+        "idempotent_of_bounds:inline_have(idempotent_of_bounds,block=root,mode=term,step=2)",
+        "tendsto_bound_prod:inline_have(tendsto_bound_prod,block=root,mode=term,step=1)",
+        "idempotent_of_bounds:inline_have(idempotent_of_bounds,block=root,mode=term,step=1)"
+      ],
+      "pct_drop_tokens_vs_B": 1.98,
+      "pct_drop_compressed_vs_B": 0.87,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 50.66
+    },
+    {
+      "path": "Breakdown/Spectral/Resolvent.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 151,
+        "raw_tokens": 1774,
+        "energy_tokens": 1771.0,
+        "energy_compressed": 1872,
+        "public_decls": 14,
+        "total_decls": 15
+      },
+      "B_deletion_baseline": {
+        "lines": 151,
+        "raw_tokens": 1774,
+        "energy_tokens": 1771.0,
+        "energy_compressed": 1872,
+        "public_decls": 14,
+        "total_decls": 15
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 149,
+        "raw_tokens": 1750,
+        "energy_tokens": 1743.0,
+        "energy_compressed": 1860,
+        "public_decls": 14,
+        "total_decls": 15
+      },
+      "C_accepted_moves": [
+        "mem_resolventSet_of_norm_le_lt:inline_have(mem_resolventSet_of_norm_le_lt,block=root,mode=term,step=1)",
+        "norm_resolvent_le:inline_have(norm_resolvent_le,block=root,mode=term,step=1)"
+      ],
+      "pct_drop_tokens_vs_B": 1.58,
+      "pct_drop_compressed_vs_B": 0.64,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 58.19
+    },
+    {
+      "path": "Breakdown/Spectral/Separation.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 104,
+        "raw_tokens": 1596,
+        "energy_tokens": 1670.5,
+        "energy_compressed": 1844,
+        "public_decls": 2,
+        "total_decls": 3
+      },
+      "B_deletion_baseline": {
+        "lines": 104,
+        "raw_tokens": 1596,
+        "energy_tokens": 1670.5,
+        "energy_compressed": 1844,
+        "public_decls": 2,
+        "total_decls": 3
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 103,
+        "raw_tokens": 1585,
+        "energy_tokens": 1655.5,
+        "energy_compressed": 1832,
+        "public_decls": 2,
+        "total_decls": 3
+      },
+      "C_accepted_moves": [
+        "exists_far_in_span:inline_have(exists_far_in_span,block=root,mode=term,step=4)"
+      ],
+      "pct_drop_tokens_vs_B": 0.9,
+      "pct_drop_compressed_vs_B": 0.65,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 53.24
+    },
+    {
+      "path": "Breakdown/Spectral/SpectrumEigen.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 75,
+        "raw_tokens": 829,
+        "energy_tokens": 820.0,
+        "energy_compressed": 1116,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_deletion_baseline": {
+        "lines": 75,
+        "raw_tokens": 829,
+        "energy_tokens": 820.0,
+        "energy_compressed": 1116,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 69,
+        "raw_tokens": 801,
+        "energy_tokens": 790.0,
+        "energy_compressed": 1096,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "C_accepted_moves": [
+        "hasEigenvalue_pow:automate_have(hasEigenvalue_pow,have=0,tactic=norm_num)"
+      ],
+      "pct_drop_tokens_vs_B": 3.66,
+      "pct_drop_compressed_vs_B": 1.79,
+      "win_tokens_ge_1pct": true,
+      "win_compressed_ge_1pct": true,
+      "public_abi_identical": true,
+      "lean_checks": 10,
+      "wall_s": 51.25
+    },
+    {
+      "path": "Challenge.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 110,
+        "raw_tokens": 1553,
+        "energy_tokens": 33.0,
+        "energy_compressed": 180,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_deletion_baseline": {
+        "lines": 110,
+        "raw_tokens": 1553,
+        "energy_tokens": 33.0,
+        "energy_compressed": 180,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 110,
+        "raw_tokens": 1553,
+        "energy_tokens": 33.0,
+        "energy_compressed": 180,
+        "public_decls": 3,
+        "total_decls": 3
+      },
+      "C_accepted_moves": [],
+      "pct_drop_tokens_vs_B": 0.0,
+      "pct_drop_compressed_vs_B": 0.0,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 1,
+      "wall_s": 5.27
+    },
+    {
+      "path": "FractionalChallenge.lean",
+      "dropped": false,
+      "A_input": {
+        "lines": 82,
+        "raw_tokens": 1056,
+        "energy_tokens": 68.0,
+        "energy_compressed": 208,
+        "public_decls": 2,
+        "total_decls": 2
+      },
+      "B_deletion_baseline": {
+        "lines": 82,
+        "raw_tokens": 1056,
+        "energy_tokens": 68.0,
+        "energy_compressed": 208,
+        "public_decls": 2,
+        "total_decls": 2
+      },
+      "B_removed_private_decls": [],
+      "C_bitvector": {
+        "lines": 82,
+        "raw_tokens": 1056,
+        "energy_tokens": 68.0,
+        "energy_compressed": 208,
+        "public_decls": 2,
+        "total_decls": 2
+      },
+      "C_accepted_moves": [],
+      "pct_drop_tokens_vs_B": 0.0,
+      "pct_drop_compressed_vs_B": 0.0,
+      "win_tokens_ge_1pct": false,
+      "win_compressed_ge_1pct": false,
+      "public_abi_identical": true,
+      "lean_checks": 1,
+      "wall_s": 5.11
+    }
+  ]
+}
