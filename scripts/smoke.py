@@ -5,8 +5,7 @@
     python scripts/smoke.py --project ~/my-lake   # also exercise `lake env lean`
     python scripts/smoke.py --project ~/my-lake --repl ~/dev/repl/.lake/build/bin/repl
 
-Each stage prints PASS/FAIL with the first Lean errors. Paste the output back
-to Claude if anything fails.
+Each stage prints PASS/FAIL with the first Lean errors.
 """
 from __future__ import annotations
 

@@ -48,7 +48,7 @@ from .config import Config
 from .moves import Move, _var_types
 from .normal import COMM, Node as ExprNode, _flatten, parse as parse_expr
 from .proof import Decl, Have, LeanFile, iter_have_depths, parse_haves
-from .syntax import ident_re, strip_comments, tokens
+from .syntax import code_text, ident_re, strip_comments, tokens
 
 # ---------------------------------------------------------------------------
 # Optional `ocompute` discovery & clean fallback shim
@@ -64,7 +64,6 @@ def _try_load_ocompute():
         search_roots.append(Path(env_src).expanduser())
     here = Path(__file__).resolve()
     search_roots.extend([
-        Path("/Users/jamescouch/dev/ocompute-lead/src"),
         here.parents[2] / "ocompute-lead" / "src",
         here.parents[2] / "ocompute" / "src",
     ])
@@ -626,7 +625,7 @@ def pack_proof_soa(f: LeanFile, cfg: Config) -> ProofSoA:
                         if hn in scope_table:
                             local_scope |= 1 << scope_table[hn]
                 h_fv = _text_fv_mask(h.type + " " + h.proof, scope_table)
-                packed_h = pack_ac_statement_factors(h.type, vars_map) if not h.binders else None
+                packed_h = pack_ac_statement_factors(h.type, vars_map) if (not h.binders and h.type) else None
                 if packed_h is not None:
                     h_ch1, h_ch2, _, h_bsig = packed_h
                     p1_acc, p2_acc = 1, 1
@@ -742,7 +741,7 @@ def _has_forbidden(cand: LeanFile, orig: LeanFile, target: str, cfg: Config) -> 
     if raw0 != raw1:
         return True
     for d in cand.decls():
-        text = strip_comments(d.prefix + d.signature + d.body)
+        text = code_text(d.prefix + d.signature + d.body)
         for bad in cfg.forbidden:
             if ident_re(bad).search(text):
                 return True

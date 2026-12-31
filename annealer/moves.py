@@ -70,6 +70,8 @@ def extract_have(f: LeanFile, mv: Move):
     if k >= len(haves):
         return None
     h = haves[k]
+    if not h.type:
+        return None
     fresh = mv.args.get("fresh", False)
     if not fresh and not h.anonymous and h.name not in f.names():
         new_name, keep_alias = h.name, False
@@ -136,6 +138,8 @@ def automate_have(f: LeanFile, mv: Move):
     if k >= len(haves):
         return None
     h = haves[k]
+    if not h.type:
+        return None
     if normalize_ws(h.proof) == normalize_ws("by " + mv.args["tactic"]):
         return None
     new_have = _have_text(h, "by " + mv.args["tactic"])
@@ -316,7 +320,7 @@ def _hyps(d: Decl, lines: list[str], before: int, vars_) -> list[tuple[str, str]
         if any(mentions(t, v) for v in vars_):
             out += [(n, t) for n in b.names]
     for h in parse_haves(lines):
-        if h.start < before and not h.binders:
+        if h.start < before and not h.binders and h.type:
             out.append((h.name, h.type))
     return out
 
@@ -369,7 +373,7 @@ def have_groups(d: Decl) -> dict[str, list[int]]:
     vars_ = _var_types(d)
     groups: dict[str, list[int]] = {}
     for k, h in enumerate(parse_haves(lines)):
-        if h.binders:
+        if h.binders or not h.type:
             continue
         c = _canonical(h.type, vars_)
         if c is None:
@@ -849,7 +853,7 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
             for t in tactics:
                 moves.append(Move("automate_decl", d.name, {"tactic": t}))
         extra_prot = protected_names or set()
-        is_prot = (d.name == target) or (d.name in extra_prot) or (protect_public and "private" not in d.prefix.split())
+        is_prot = (d.name == target) or (d.name in extra_prot) or (protect_public and not d.is_private())
         if not is_prot and f.users(d.name):
             moves.append(Move("inline_decl", d.name, {"protected": target}))
         if not is_prot and not f.mentioned_anywhere(d.name, exclude=d.name):
@@ -857,10 +861,11 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
         lines = d.tactic_lines()
         if lines is not None:
             for k, h in enumerate(parse_haves(lines)):
-                moves.append(Move("extract_have", d.name, {"have": k}))
-                moves.append(Move("extract_have", d.name, {"have": k, "fresh": True}))
+                if h.type:
+                    moves.append(Move("extract_have", d.name, {"have": k}))
+                    moves.append(Move("extract_have", d.name, {"have": k, "fresh": True}))
                 moves.append(Move("delete_have", d.name, {"have": k}))
-                if not is_automated(h.proof, tactics):
+                if h.type and not is_automated(h.proof, tactics):
                     for t in tactics:
                         moves.append(Move("automate_have", d.name, {"have": k, "tactic": t}))
             for _key, idx in have_groups(d).items():
@@ -873,7 +878,7 @@ def enumerate_moves(f: LeanFile, tactics: list[str], frozen: set[str], target: s
     keys: dict[str, str] = {}
     for d in decls:
         key = d.statement_key()
-        is_prot_d = (d.name == target) or (d.name in (protected_names or set())) or (protect_public and "private" not in d.prefix.split())
+        is_prot_d = (d.name == target) or (d.name in (protected_names or set())) or (protect_public and not d.is_private())
         if key in keys and not is_prot_d and d.name not in frozen:
             moves.append(Move("dedup", d.name, {"keep": keys[key]}))
         keys.setdefault(key, d.name)

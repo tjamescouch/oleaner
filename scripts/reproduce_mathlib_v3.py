@@ -13,18 +13,18 @@ import time
 import urllib.request
 from pathlib import Path
 
-UPGRADED_OLEANER = Path("/tmp/oleaner-receipt-push")
-OCOMPUTE_SRC = Path("/Users/jamescouch/dev/ocompute-lead/src")
-BUCKMASTER_ROOT = Path("/Users/jamescouch/dev/navier-stokes-buckmaster")
-BUCKMASTER_LEAN = BUCKMASTER_ROOT / "lean"
+ROOT = Path(__file__).resolve().parent.parent
+OCOMPUTE_SRC = Path(os.environ["OCOMPUTE_SRC"]).expanduser() if os.environ.get("OCOMPUTE_SRC") else None
+BUCKMASTER_ROOT = Path(os.environ.get("BUCKMASTER_REPO", ROOT / "navier-stokes-buckmaster"))
+BUCKMASTER_LEAN = Path(os.environ.get("BUCKMASTER_LEAN_CWD", BUCKMASTER_ROOT / "lean"))
 UPSTREAM_SHA = "ad53419de079eb8f95f60313473374624a348546"
-REPL_BIN = Path("/Users/jamescouch/dev/lean-repl-v4.33.1/.lake/build/bin/repl")
-OUT_DIR = Path("/tmp/oleaner_v3_bench_results")
+REPL_BIN = Path(os.environ.get("LEAN_REPL_BIN", ROOT / "repl" / ".lake" / "build" / "bin" / "repl"))
+OUT_DIR = Path(os.environ.get("OLEANER_V3_OUT", ROOT / "verification" / "v3_bench_results"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-for p in (UPGRADED_OLEANER, OCOMPUTE_SRC):
-    if p.exists() and str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+sys.path.insert(0, str(ROOT))
+if OCOMPUTE_SRC is not None and OCOMPUTE_SRC.exists() and str(OCOMPUTE_SRC) not in sys.path:
+    sys.path.insert(0, str(OCOMPUTE_SRC))
 
 from annealer.anneal import check_invariants
 from annealer.checker import ReplChecker
@@ -78,10 +78,10 @@ try:
         lf_orig = LeanFile.parse(orig_src)
         assert lf_orig.render() == orig_src
 
-        pub_decls = [d for d in lf_orig.decls() if "private" not in d.prefix.split()]
+        pub_decls = [d for d in lf_orig.decls() if not d.is_private()]
         target_thm = pub_decls[-1].name
 
-        cfg = Config.load(UPGRADED_OLEANER / "examples" / "mathlib.toml")
+        cfg = Config.load(ROOT / "examples" / "mathlib.toml")
         cfg.tactics = [
             "rfl", "omega", "norm_num", "ring", "abel", "positivity",
             "gcongr", "linarith", "simp", "nlinarith", "simp_all",
@@ -117,9 +117,6 @@ try:
 
         stem = Path(rel_path).stem
         cache_file = OUT_DIR / f".cache_{stem}_v3b.json"
-        seed_cache = Path("/Users/jamescouch/dev/lean-annealer-gpgpu/examples/navier_stokes_upstream") / f".cache_{stem}.json"
-        if seed_cache.exists() and not cache_file.exists():
-            shutil.copy2(seed_cache, cache_file)
         log_file = OUT_DIR / f"{stem}_v3_anneal.jsonl"
         if log_file.exists():
             log_file.unlink()

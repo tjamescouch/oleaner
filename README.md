@@ -58,7 +58,7 @@ The search works like solving a Rubik's cube:
 
 | Part | State (as of 2026-12-30) |
 |---|---|
-| Parser, moves, energy, annealer, freezing, invariants, CLI | 74 pytest tests, all passing or skipped. Most run against the mock kernel, not Lean. Two tests call real `lean` and are skipped if it is missing. No test runs Mathlib. |
+| Parser, moves, energy, annealer, freezing, invariants, CLI | pytest suite, all passing or skipped. Most run against the mock kernel, not Lean. Tests that call real `lean` skip if it is missing. No test runs Mathlib. |
 | End to end on Core Lean (`examples/Rev.lean`) | `scripts/smoke.py` passes all six stages on Lean 4.37.1. |
 | Mathlib (`FileChecker`, `ReplChecker`) | `scripts/stress.py` rerun on Lean 4.33.1 with Mathlib `0df444a` and `leanprover-community/repl`. Output identical to the committed `RESULTS.md`. Beyond that, three upstream files have been tried (see receipts). |
 | Parser round trip | `LeanFile.parse(src).render() == src` held for 4,930 of 4,930 `.lean` files in two public repositories when rerun on this machine. The repository has no script or log for this. A round trip shows nothing is lost. It does not show that theorems were split correctly. |
@@ -76,7 +76,7 @@ smoke test is for.
 ```bash
 pip install -e '.[dev]'          # add [llm] for the LLM proposer
 pip install numpy                # needed by annealer/gpgpu.py and its tests; not listed in pyproject.toml
-pytest -q                        # 74 tests at this commit; the ones that need `lean` or `ocompute` skip without them
+pytest -q                        # the ones that need `lean` or `ocompute` skip without them
 
 # The real test. Needs `lean` on PATH (core Lean 4, no Mathlib):
 python scripts/smoke.py
@@ -183,10 +183,14 @@ annealer/
   llm.py               Anthropic-API proposal distribution
   gpgpu.py             optional ocompute/NumPy candidate prefilter and scoring
   cluster_dispatch.py  parallel-tempering annealer and multi-worker checker (--gpgpu)
+  bitvector_file.py    multi-theorem bitvector compaction and deletion baseline
+  spectral_dag.py      import-graph partition and alpha-normalized clone clusters
   cli.py               command line
 scripts/smoke.py            staged test against real Lean
 scripts/stress.py           five Mathlib inputs, writes examples/stress/RESULTS.md
 scripts/benchmark_gpgpu.py  timing script for the prefilter
+scripts/run_bitvector_protocol_benchmark.py  16-file bitvector benchmark (needs BUCKMASTER_REPO)
+scripts/reproduce_mathlib_v3.py              Mathlib receipt rerun (needs BUCKMASTER_REPO and LEAN_REPL_BIN)
 examples/Rev.lean           toy target (core Lean only)
 examples/navier_stokes/     toy List Nat files (not about Navier-Stokes)
 verification/               Lean outputs and reproduction notes

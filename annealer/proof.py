@@ -40,6 +40,10 @@ DECL_START_AFTER_PREFIX_RE = re.compile(
     r"(?:theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b)"
 )
 MUTABLE_KW = {"theorem", "lemma"}
+INDENTED_DECL_RE = re.compile(
+    r"^[ \t]+(?:(?:private|protected|noncomputable|partial|unsafe|scoped|local|nonrec)\s+)*"
+    r"(?:theorem|lemma|def|abbrev|instance|example|structure|inductive|class)\b"
+)
 
 
 def _update_block_depth(line: str, depth: int) -> int:
@@ -256,7 +260,9 @@ class Have:
     def header(self) -> str:
         b = (" " + self.binder_text) if self.binders else ""
         n = "" if self.anonymous else " " + self.name
-        return f"have{n}{b} : {self.type}"
+        if self.type:
+            return f"have{n}{b} : {self.type}"
+        return f"have{n}{b}"
 
 
 @dataclass
@@ -285,6 +291,10 @@ class Decl:
     def statement_key(self) -> str:
         """Whitespace-normalized signature, used for identity of statements."""
         return normalize_ws(self.signature)
+
+    def is_private(self) -> bool:
+        """True if the declaration modifiers include `private` (comments/docs ignored)."""
+        return bool(re.search(r"\bprivate\b", strip_comments(self.prefix)))
 
     def is_tactic(self) -> bool:
         if self.assign_sep != ":=":
@@ -383,7 +393,7 @@ def _parse_have(text: str, start: int, end: int, base: int) -> Have | None:
         return None
     left, proof = s[:assign], s[assign + 2 :]
     left = left.strip()
-    anonymous = left.startswith(":")
+    anonymous = (not left) or left.startswith(":")
     if anonymous:
         name, rest = "this", left
         binders = []
@@ -397,6 +407,9 @@ def _parse_have(text: str, start: int, end: int, base: int) -> Have | None:
         except ValueError:
             return None
         rest = rest.strip()
+    if not rest:
+        # Untyped `have h := rhs` / `have := rhs`.
+        return Have(start, end, base, name, anonymous, binders, "", proof)
     if not rest.startswith(":"):
         return None
     return Have(start, end, base, name, anonymous, binders, rest[1:].strip(), proof)
@@ -603,7 +616,11 @@ class LeanFile:
         for i, line in enumerate(lines):
             stripped = line.strip()
             if block_depth == 0 and stripped:
-                if indent_of(line) == 0 or (after_in_cmd and DECL_START_AFTER_PREFIX_RE.match(line)):
+                if (
+                    indent_of(line) == 0
+                    or INDENTED_DECL_RE.match(line)
+                    or (after_in_cmd and DECL_START_AFTER_PREFIX_RE.match(line))
+                ):
                     starts.append(i)
                 clean_ln = strip_comments(line).strip()
                 after_in_cmd = bool(IN_CMD_LINE_RE.match(clean_ln))

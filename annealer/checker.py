@@ -7,7 +7,8 @@ ReplChecker  -- talks to leanprover-community/repl, loading the imports once.
                 REPL only by scripts/stress.py (2026-12-30), see README.
 MockChecker  -- a Python predicate, for tests.
 
-All checkers share an on-disk cache keyed by the SHA-256 of the full source.
+All checkers share an on-disk cache keyed by toolchain identity plus the SHA-256
+of the full source.
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -67,9 +69,13 @@ class Checker:
         self.calls = 0
         self.hits = 0
         self.seconds = 0.0
+        self.cache_salt = ""
+
+    def cache_key(self, src: str) -> str:
+        return hashlib.sha256((self.cache_salt + "\0" + src).encode()).hexdigest()
 
     def check(self, src: str) -> CheckResult:
-        key = hashlib.sha256(src.encode()).hexdigest()
+        key = self.cache_key(src)
         hit = self.cache.get(key)
         if hit is not None:
             self.hits += 1
@@ -102,7 +108,7 @@ class MockChecker(Checker):
 
 
 def parse_lean_output(out: str, returncode: int) -> CheckResult:
-    errors = [l for l in out.splitlines() if ": error" in l or l.startswith("error")]
+    errors = [l for l in out.splitlines() if ": error:" in l or l.startswith("error:")]
     if SORRY_RE.search(out):
         errors.append("uses sorry")
     ok = returncode == 0 and not errors
@@ -118,12 +124,15 @@ class FileChecker(Checker):
         super().__init__(cache_path)
         self.project = Path(project).resolve() if project else None
         self.timeout = timeout
+        self._owns_workdir = False
         if self.project:
             self.workdir = self.project / ".annealer_tmp"
             self.workdir.mkdir(exist_ok=True)
         else:
             self.workdir = Path(tempfile.mkdtemp(prefix="annealer_"))
+            self._owns_workdir = True
         self.cmd = self._find_cmd()
+        self.cache_salt = self._cache_salt()
 
     def _find_cmd(self) -> list[str]:
         if self.project and (self.project / "lakefile.lean").exists() or (
@@ -133,6 +142,16 @@ class FileChecker(Checker):
             return [lake, "env", "lean"]
         lean = shutil.which("lean") or os.path.expanduser("~/.elan/bin/lean")
         return [lean]
+
+    def _cache_salt(self) -> str:
+        version = ""
+        try:
+            p = subprocess.run(self.cmd[:1] + ["--version"], capture_output=True, text=True, timeout=10)
+            version = (p.stdout or p.stderr).strip()
+        except (OSError, subprocess.TimeoutExpired):
+            version = "unknown"
+        project = str(self.project) if self.project else ""
+        return f"file|{project}|{' '.join(self.cmd)}|{version}"
 
     def _check(self, src: str) -> CheckResult:
         h = hashlib.sha256(src.encode()).hexdigest()[:16]
@@ -149,8 +168,18 @@ class FileChecker(Checker):
             return parse_lean_output(p.stdout + p.stderr, p.returncode)
         except subprocess.TimeoutExpired:
             return CheckResult(False, [f"timeout after {self.timeout}s"])
+        except FileNotFoundError:
+            return CheckResult(False, [f"Lean binary not found: {self.cmd[0]}"])
+        except OSError as exc:
+            return CheckResult(False, [f"failed to run Lean: {exc}"])
         finally:
             path.unlink(missing_ok=True)
+
+    def close(self) -> None:
+        super().close()
+        if self._owns_workdir:
+            shutil.rmtree(self.workdir, ignore_errors=True)
+            self._owns_workdir = False
 
 
 class ReplChecker(Checker):
@@ -176,6 +205,10 @@ class ReplChecker(Checker):
             raise FileNotFoundError(f"REPL binary not found: {self.repl_bin} (run `lake build` in the repl checkout)")
         self.proc = None
         self.env = None
+        self._stderr_thread: threading.Thread | None = None
+        self.cache_salt = (
+            f"repl|{self.project}|{self.repl_bin}|{hashlib.sha256(self.header.encode()).hexdigest()}"
+        )
         self._spawn()
 
     def _spawn(self) -> None:
@@ -203,10 +236,22 @@ class ReplChecker(Checker):
             env=env,
             start_new_session=True,
         )
+        self._stderr_thread = threading.Thread(target=self._drain_stderr, daemon=True)
+        self._stderr_thread.start()
         resp = self._send({"cmd": self.header}, wait_timeout=self.init_timeout)
         if "env" not in resp:
             raise RuntimeError(f"REPL failed to load header: {resp}")
         self.env = resp["env"]
+
+    def _drain_stderr(self) -> None:
+        proc = self.proc
+        if proc is None or proc.stderr is None:
+            return
+        try:
+            while proc.stderr.read(65536):
+                pass
+        except Exception:
+            return
 
     def _send(self, obj: dict, wait_timeout: float | None = None) -> dict:
         assert self.proc is not None and self.proc.stdin and self.proc.stdout

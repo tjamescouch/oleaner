@@ -34,7 +34,7 @@ class Config:
     reheat_cycles: int = 0         # melt (explode) best proof & re-contract once moves and restarts run out
     polish_budget: int = 200
     protect_public: bool = False
-    protected_names: list[str] = field(default_factory=list)       # kernel calls for the final zero-temperature descent
+    protected_names: list[str] = field(default_factory=list)
 
     llm_prob: float = 0.0          # probability a proposal comes from the LLM
     llm_model: str = "claude-sonnet-5-5"

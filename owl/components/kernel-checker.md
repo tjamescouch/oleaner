@@ -7,7 +7,7 @@ Verification oracle gating every proposed proof state against the Lean 4 kernel 
 
 ## Capabilities
 - Check candidate `.lean` buffers via standalone `lean` / `lake env lean` (`FileChecker`), a persistent `leanprover-community/repl` process started with `lake env` (`ReplChecker`), or deterministic test oracles (`MockChecker`).
-- Cache `(source_sha256 -> bool)` outcomes so revisited states avoid redundant elaboration.
+- Cache `(toolchain+source_sha256 -> ok/errors)` outcomes so revisited states avoid redundant elaboration.
 
 ## Interfaces
 - **exposes:** `FileChecker`, `ReplChecker`, `MockChecker`.

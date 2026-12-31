@@ -1,4 +1,4 @@
-# Rule-Selected 16-File `NEXT_TEST_PROTOCOL` Benchmark (`protect_public = true`)
+# Rule-Selected 16-File Bitvector Benchmark (`protect_public = true`)
 
 - **Upstream commit:** `tristanbuckmaster/navier-stokes` @ `ad53419de079eb8f95f60313473374624a348546` (read directly via `git show <commit>:lean/<path>`)
 - **Rule selection:** 4 prior files + all remaining `.lean` files in `lean/` importing only `Mathlib` with `<= 400` lines (`16` total in repository; `1` file failing unmodified standalone check dropped per protocol rule -> **`15` kept files**).
