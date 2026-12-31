@@ -99,6 +99,8 @@ def cmd_anneal(args):
         cfg.seed = args.seed
     if getattr(args, 'reheat', None) is not None:
         cfg.reheat_cycles = args.reheat
+        if args.reheat and (args.gpgpu or cfg.gpgpu):
+            sys.exit("--reheat works only with the sequential annealer, not with --gpgpu")
     proposer = None
     if args.llm:
         from .llm import LLMProposer
@@ -204,7 +206,7 @@ def main(argv=None):
     sp.add_argument("--steps", type=int)
     sp.add_argument("--seed", type=int)
     sp.add_argument("--log")
-    sp.add_argument("--reheat", type=int, help="explode-and-recontract cycles when stuck at local minima")
+    sp.add_argument("--reheat", type=int, help="explode-and-recontract cycles once moves and restarts run out (not with --gpgpu)")
     sp.add_argument("--llm", type=float, default=0.0, metavar="P",
                     help="fraction of proposals from the LLM (needs ANTHROPIC_API_KEY)")
     sp.add_argument("--gpgpu", action="store_true", help="run @ocompute.omnijit GPGPU + parallel-tempering cluster annealer")

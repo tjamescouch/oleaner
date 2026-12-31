@@ -56,3 +56,28 @@ def test_reheat_preserves_or_improves_best_energy():
     out = a.run()
     assert oracle(out.render())
     assert energy(out, cfg).total <= energy(melted, cfg).total
+
+
+def _run_rev(**kw):
+    a = Annealer(LeanFile.parse(REV), "rev_rev", MockChecker(oracle), Config(steps=600, seed=7, max_restarts=0, **kw))
+    out = a.run()
+    return a, out
+
+
+def test_reheat_runs_when_moves_run_out():
+    cold, _ = _run_rev()
+    assert not any(e.get("event") == "reheat_explode" for e in cold.history)
+
+    a, out = _run_rev(reheat_cycles=2)
+    events = [e["event"] for e in a.history if "event" in e]
+    assert events.count("reheat_explode") == a.reheats == 2
+    assert oracle(out.render())
+    # the best proof found before the first reheat is never lost
+    assert energy(out, a.cfg).total <= cold.best_E
+
+
+def test_reheat_is_skipped_when_it_would_drop_a_public_theorem():
+    a, out = _run_rev(reheat_cycles=2, protect_public=True)
+    assert a.reheats == 0
+    assert any(e.get("event") == "reheat_skipped" for e in a.history)
+    assert set(LeanFile.parse(REV).names()) <= set(out.names())

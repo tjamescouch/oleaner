@@ -58,7 +58,7 @@ The search works like solving a Rubik's cube:
 
 | Part | State (as of 2026-12-30) |
 |---|---|
-| Parser, moves, energy, annealer, freezing, invariants, CLI | 72 pytest tests, all passing or skipped. Most run against the mock kernel, not Lean. Two tests call real `lean` and are skipped if it is missing. No test runs Mathlib. |
+| Parser, moves, energy, annealer, freezing, invariants, CLI | 74 pytest tests, all passing or skipped. Most run against the mock kernel, not Lean. Two tests call real `lean` and are skipped if it is missing. No test runs Mathlib. |
 | End to end on Core Lean (`examples/Rev.lean`) | `scripts/smoke.py` passes all six stages on Lean 4.37.1. |
 | Mathlib (`FileChecker`, `ReplChecker`) | `scripts/stress.py` rerun on Lean 4.33.1 with Mathlib `0df444a` and `leanprover-community/repl`. Output identical to the committed `RESULTS.md`. Beyond that, three upstream files have been tried (see receipts). |
 | Parser round trip | `LeanFile.parse(src).render() == src` held for 4,930 of 4,930 `.lean` files in two public repositories when rerun on this machine. The repository has no script or log for this. A round trip shows nothing is lost. It does not show that theorems were split correctly. |
@@ -76,7 +76,7 @@ smoke test is for.
 ```bash
 pip install -e '.[dev]'          # add [llm] for the LLM proposer
 pip install numpy                # needed by annealer/gpgpu.py and its tests; not listed in pyproject.toml
-pytest -q                        # 72 tests at this commit; the ones that need `lean` or `ocompute` skip without them
+pytest -q                        # 74 tests at this commit; the ones that need `lean` or `ocompute` skip without them
 
 # The real test. Needs `lean` on PATH (core Lean 4, no Mathlib):
 python scripts/smoke.py
@@ -113,6 +113,7 @@ Common flags:
 - `--config X.toml` loads weights, tactics and the schedule. See `examples/mathlib.toml`.
 - `--repl PATH/TO/repl` uses the REPL checker (experimental). It loads imports once, so each check avoids the import cost. See "Mathlib setup" below.
 - `--gpgpu`, `--via`, `--replicas`, `--workers`, `--top-k`, `--oborg-url` select the parallel-tempering path in `cluster_dispatch.py`. It needs `numpy`, and `ocompute` for anything other than the NumPy fallback.
+- `--reheat N` (or `reheat_cycles` in the config file) runs up to N explode-and-recontract cycles once moves and restarts run out. The best proof so far is kept. It does nothing if the step limit is reached first, and it cannot be used with `--gpgpu`. With `protect_public` a cycle is skipped, and logged, when it would remove a public theorem.
 - `protect_public = true` in the config file keeps every non-private theorem and its statement. There is no command-line flag for it. It does not stop the annealer from adding new public theorems.
 
 `anneal` writes `OUT.jsonl` next to the output. It has one record per step:
