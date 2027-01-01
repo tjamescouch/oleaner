@@ -33,7 +33,7 @@ from .config import Config
 from .energy import energy
 from .moves import Move, enumerate_moves
 from .proof import Decl, LeanFile
-from .syntax import ident_re
+from .syntax import code_text, ident_re
 
 
 @dataclass
@@ -60,7 +60,7 @@ def check_invariants(orig: LeanFile, cand: LeanFile, target: str, cfg: Config) -
     if cfg.protect_public or cfg.protected_names:
         must_keep = set(cfg.protected_names)
         for d0 in orig.decls():
-            if (cfg.protect_public and "private" not in d0.prefix.split()) or (d0.name in must_keep):
+            if (cfg.protect_public and not d0.is_private()) or (d0.name in must_keep):
                 d1 = cand.get(d0.name)
                 if d1 is None or d0.statement_key() != d1.statement_key():
                     return f"protected theorem {d0.name} removed or changed"
@@ -69,7 +69,7 @@ def check_invariants(orig: LeanFile, cand: LeanFile, target: str, cfg: Config) -
     if raw0 != raw1:
         return "non-theorem chunks changed"
     for d in cand.decls():
-        text = d.prefix + d.signature + d.body
+        text = code_text(d.prefix + d.signature + d.body)
         for bad in cfg.forbidden:
             if ident_re(bad).search(text):
                 return f"forbidden token {bad!r} in {d.name}"
@@ -135,7 +135,7 @@ class Annealer:
             mv = self.proposer.propose(self.state, self.target, self.frozen, self.rng)
             if mv is not None:
                 return mv
-        moves = enumerate_moves(self.state, self.cfg.tactics, self.frozen, self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
+        moves = enumerate_moves(self.state, self.cfg.tactics, self.frozen, self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if not d.is_private()} if self.cfg.protect_public else set())))
         self._maybe_freeze(moves)
         moves = [m for m in moves if m.target not in self.frozen]
         fresh = [m for m in moves if m.describe() not in self.tried.get(m.target, {})]
@@ -232,7 +232,7 @@ class Annealer:
         improved = True
         while improved and calls < self.cfg.polish_budget:
             improved = False
-            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
+            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if not d.is_private()} if self.cfg.protect_public else set())))
             scored_cands = []
             for mv in moves:
                 res = mv.apply(state)

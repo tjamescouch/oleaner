@@ -93,7 +93,7 @@ def cmd_probe(args):
 
 def cmd_anneal(args):
     cfg = Config.load(args.config)
-    if args.steps:
+    if args.steps is not None:
         cfg.steps = args.steps
     if args.seed is not None:
         cfg.seed = args.seed

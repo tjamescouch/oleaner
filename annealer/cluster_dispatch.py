@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import hashlib
+import math
 import ipaddress
 import json
 import os
@@ -67,7 +68,7 @@ from .gpgpu import (
 )
 from .moves import Move, enumerate_moves
 from .proof import Decl, LeanFile
-from .syntax import ident_re, strip_comments
+from .syntax import code_text, ident_re
 
 # ---------------------------------------------------------------------------
 # Strict LAN-Only Network Guardrails (Command Center & ocompute invariant)
@@ -181,6 +182,10 @@ class PoliteFileChecker(FileChecker):
             return parse_lean_output(p.stdout + p.stderr, p.returncode)
         except subprocess.TimeoutExpired:
             return CheckResult(False, [f"timeout after {self.timeout}s"])
+        except FileNotFoundError:
+            return CheckResult(False, [f"Lean binary not found: {self.cmd[0]}"])
+        except OSError as exc:
+            return CheckResult(False, [f"failed to run Lean: {exc}"])
         finally:
             path.unlink(missing_ok=True)
 
@@ -287,6 +292,8 @@ class ClusterKernelChecker(Checker):
         self._max_workers = max(1, len(self._workers))
         self._pool = cf.ThreadPoolExecutor(max_workers=self._max_workers, thread_name_prefix="oleaner-lean")
         self._rr = 0
+        salts = [getattr(w, "cache_salt", w.__class__.__name__) for w in self._workers]
+        self.cache_salt = "cluster|" + "|".join(salts)
 
     def _next_worker(self) -> tuple[str, Checker]:
         with self._lock:
@@ -302,7 +309,7 @@ class ClusterKernelChecker(Checker):
         return res
 
     def check(self, src: str) -> CheckResult:
-        key = hashlib.sha256(src.encode()).hexdigest()
+        key = self.cache_key(src)
         with self._lock:
             hit = self.cache.get(key)
             if hit is not None:
@@ -328,7 +335,7 @@ class ClusterKernelChecker(Checker):
 
         with self._lock:
             for idx, src in enumerate(sources):
-                key = hashlib.sha256(src.encode()).hexdigest()
+                key = self.cache_key(src)
                 hit = self.cache.get(key)
                 if hit is not None:
                     self.hits += 1
@@ -511,7 +518,7 @@ def wrap_verified_proof_witness(
 
     zero_sorry = True
     for d in candidate.decls():
-        cleaned = strip_comments(d.prefix + d.signature + d.body)
+        cleaned = code_text(d.prefix + d.signature + d.body)
         if _SORRY_IDENT_RE.search(cleaned):
             zero_sorry = False
             break
@@ -743,7 +750,7 @@ class GPGPUAnnealer:
             self._log.flush()
 
     def _peek_cache(self, src_text: str) -> CheckResult | None:
-        key = hashlib.sha256(src_text.encode()).hexdigest()
+        key = self.checker.cache_key(src_text)
         if isinstance(self.checker, ClusterKernelChecker):
             with self.checker._lock:
                 return self.checker.cache.get(key)
@@ -770,14 +777,14 @@ class GPGPUAnnealer:
         # simultaneously evaluates all temperatures against the shared neighborhood!
         by_digest: dict[str, list[_ReplicaChain]] = {}
         for rep in self.replicas:
-            by_digest.setdefault(rep.state.digest(), []).append(rep)
+            by_digest.setdefault(hashlib.sha256(rep.state.render().encode()).hexdigest(), []).append(rep)
 
         pending_checks: list[tuple[_ReplicaChain, Move, LeanFile, set[str], float]] = []
 
         for _digest, group in by_digest.items():
             lead = group[0]
             common_frozen = set.intersection(*(set(r.frozen) for r in group))
-            moves = enumerate_moves(lead.state, self.cfg.tactics, common_frozen, self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
+            moves = enumerate_moves(lead.state, self.cfg.tactics, common_frozen, self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if not d.is_private()} if self.cfg.protect_public else set())))
             if not moves:
                 continue
 
@@ -923,10 +930,19 @@ class GPGPUAnnealer:
                 self.stats.bump(mv.kind, "kernel")
                 continue
 
-            # Commit first (highest-ranked) kernel-valid candidate for this replica!
-            committed_replicas.add(rep.idx)
+            # Recheck Metropolis on exact energy: the GPU score is float32 and can
+            # disagree with `energy.py` enough to accept a move the sequential
+            # annealer would reject.
             exact_E = energy(cand_file, self.cfg).total
             dE_real = exact_E - rep.energy
+            temp = max(rep.temp, 1e-9)
+            if dE_real > 0 and self.py_rng.random() >= math.exp(-dE_real / temp):
+                self.stats.metropolis_rejects += 1
+                self.stats.bump(mv.kind, "metropolis")
+                continue
+
+            # Commit first (highest-ranked) kernel-valid candidate for this replica!
+            committed_replicas.add(rep.idx)
             rep.state = cand_file
             rep.soa = pack_proof_soa(cand_file, self.cfg)
             rep.energy = exact_E
@@ -998,7 +1014,7 @@ class GPGPUAnnealer:
 
         while improved and calls_used < self.cfg.polish_budget:
             improved = False
-            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if "private" not in d.prefix.split()} if self.cfg.protect_public else set())))
+            moves = enumerate_moves(state, self.cfg.tactics, set(), self.target, False, (set(self.cfg.protected_names) | ({d.name for d in self.orig.decls() if not d.is_private()} if self.cfg.protect_public else set())))
             if not moves:
                 break
             batch = pack_candidate_batch_soa(

@@ -47,9 +47,20 @@ def check_proof(stmt: str, proof: str, scope: dict[str, str]) -> bool:
     consumed: set[int] = set()
     for h in parse_haves(lines):
         consumed.update(range(h.start, h.end))
-        if not check_proof(normalize_ws(h.type), h.proof, local):
-            return False
-        local[h.name] = normalize_ws(h.type)
+        if h.type:
+            if not check_proof(normalize_ws(h.type), h.proof, local):
+                return False
+            local[h.name] = normalize_ws(h.type)
+        else:
+            rhs = normalize_ws(h.proof)
+            if rhs.startswith("@"):
+                rhs = rhs[1:]
+            if rhs in local:
+                local[h.name] = local[rhs]
+            elif rhs in local.values():
+                local[h.name] = rhs
+            else:
+                return False
     for i, l in enumerate(lines):
         m = ALIAS_RE.match(l)
         if m:

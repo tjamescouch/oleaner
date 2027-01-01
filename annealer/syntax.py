@@ -53,6 +53,28 @@ def _skip_block_comment(text: str, i: int) -> int:
     return i
 
 
+def strip_strings(text: str) -> str:
+    """Replace Lean string literals with spaces, keeping newlines so line structure survives."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] == '"':
+            j = _skip_string(text, i)
+            chunk = text[i:j]
+            out.append("".join("\n" if c == "\n" else " " for c in chunk))
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def code_text(text: str) -> str:
+    """Source with comments and string literals removed, for identifier scans."""
+    return strip_strings(strip_comments(text))
+
+
 def strip_comments(text: str) -> str:
     """Remove `--` line comments and nested `/- ... -/` block comments, keeping strings and newlines."""
     out: list[str] = []

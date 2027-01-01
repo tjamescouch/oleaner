@@ -52,7 +52,7 @@ def energy(f: LeanFile, cfg: Config) -> EnergyBreakdown:
 def compressed_energy(f: LeanFile) -> int:
     """Normalized LZMA byte size of all theorem chunks (comments stripped, whitespace collapsed).
 
-    Matches the pre-registered `compressed` objective in NEXT_TEST_PROTOCOL.md:
+    Matches the recorded `compressed` objective used by the bitvector benchmark:
       L_lzma(f) = |lzma(join_{d in decls(f)} norm_ws(strip_comments(render(d))))|
     """
     import lzma

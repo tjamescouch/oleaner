@@ -134,7 +134,7 @@ def _decl_is_private(d: Decl) -> bool:
     if hasattr(d, "is_public"):
         val = getattr(d, "is_public")
         return not bool(val() if callable(val) else val)
-    return bool(re.search(r"\bprivate\b", strip_comments(d.prefix)))
+    return d.is_private()
 
 
 def render_with_decl_line_spans(lf: LeanFile) -> tuple[str, dict[str, tuple[int, int]]]:
@@ -370,7 +370,7 @@ def deletion_baseline_bitvector(
     protected_names: set[str] | None = None,
     downstream_idents: set[str] | None = None,
 ) -> tuple[str, list[str], int]:
-    """Compute the verified dead-lemma deletion baseline (Variant B in NEXT_TEST_PROTOCOL.md).
+    """Compute the verified dead-lemma deletion baseline (Variant B in the bitvector benchmark).
 
     Walks declarations reverse-topologically within `src_text`, identifies unused lemmas
     (respecting `protect_public`, `protected_names`, global attributes, and `downstream_idents`),

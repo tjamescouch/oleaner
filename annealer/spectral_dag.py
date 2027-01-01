@@ -21,7 +21,9 @@ import numpy as np
 from .proof import LeanFile
 from .syntax import normalize_ws, strip_comments
 
-LOCAL_BINDER_RE = re.compile(r"\b(?:have|let|intro|intros)\s+([A-Za-z_][A-Za-z0-9_']*)")
+LOCAL_BINDER_RE = re.compile(
+    r"\b(?:have|let|intro|intros)\s+((?:[A-Za-z_][A-Za-z0-9_']*)(?:\s+[A-Za-z_][A-Za-z0-9_']*)*)"
+)
 IDENT_TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*")
 LEAN_KEYWORDS = frozenset({
     "by", "have", "let", "in", "show", "from", "fun", "match", "with", "if", "then", "else",
@@ -68,6 +70,27 @@ def parse_module_imports(module_sources: dict[str, str]) -> dict[str, list[str]]
     return imports
 
 
+def _connected_components(adj: np.ndarray) -> list[list[int]]:
+    n = adj.shape[0]
+    seen = [False] * n
+    comps: list[list[int]] = []
+    for start in range(n):
+        if seen[start]:
+            continue
+        stack = [start]
+        seen[start] = True
+        comp: list[int] = []
+        while stack:
+            u = stack.pop()
+            comp.append(u)
+            for v in range(n):
+                if not seen[v] and adj[u, v] > 0:
+                    seen[v] = True
+                    stack.append(v)
+        comps.append(comp)
+    return comps
+
+
 def fiedler_partition_dag(imports: dict[str, list[str]]) -> SpectralPartition:
     """Compute normalized Laplacian eigenvalues and minimum-conductance Fiedler sweep cut."""
     nodes = sorted(imports)
@@ -86,6 +109,23 @@ def fiedler_partition_dag(imports: dict[str, list[str]]) -> SpectralPartition:
                 directed_edges += 1
                 adj[ui, vi] = 1.0
                 adj[vi, ui] = 1.0
+
+    components = _connected_components(adj)
+    if len(components) > 1:
+        components.sort(key=lambda c: (len(c), min(c)))
+        left = set(components[0])
+        part_a = sorted(nodes[i] for i in left)
+        part_b = sorted(nodes[i] for i in range(n) if i not in left)
+        return SpectralPartition(
+            nodes=nodes,
+            edge_count=directed_edges,
+            fiedler_lambda2=0.0,
+            eigenvalues=[0.0, 0.0],
+            part_a=part_a,
+            part_b=part_b,
+            cut_edges=0,
+            conductance=0.0,
+        )
 
     deg = adj.sum(axis=1)
     inv_sqrt = np.where(deg > 0, 1.0 / np.sqrt(np.maximum(deg, 1e-12)), 0.0)
@@ -147,9 +187,9 @@ def alpha_normalize_proof_body(body: str) -> str:
     clean = strip_comments(body).strip()
     binder_map: dict[str, str] = {}
     for m in LOCAL_BINDER_RE.finditer(clean):
-        ident = m.group(1)
-        if ident not in LEAN_KEYWORDS and ident not in binder_map:
-            binder_map[ident] = f"_v{len(binder_map)}"
+        for ident in m.group(1).split():
+            if ident not in LEAN_KEYWORDS and ident not in binder_map:
+                binder_map[ident] = f"_v{len(binder_map)}"
 
     def _sub(m: re.Match[str]) -> str:
         tok = m.group(0)

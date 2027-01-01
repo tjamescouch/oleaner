@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Reproducible rule-selected 16-file Buckmaster benchmark (Variant A vs Deletion Baseline B vs oLeaner Bitvector C).
 
-Evaluates the exact rule-selected Mathlib-only <= 400-line input set defined in NEXT_TEST_PROTOCOL.md
+Evaluates the rule-selected Mathlib-only <= 400-line input set recorded in
+verification/RULE_SELECTED_16FILE_BITVECTOR_BENCHMARK.md
 at tristanbuckmaster/navier-stokes commit ad53419de079eb8f95f60313473374624a348546:
   1. The 4 previously tested files.
   2. Every other `.lean` file in `lean/` importing only `Mathlib` modules with <= 400 lines, sorted by path
@@ -16,6 +17,7 @@ Settings:
 """
 from __future__ import annotations
 
+import argparse
 import concurrent.futures as cf
 import json
 import os
@@ -24,7 +26,8 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, "/tmp/oleaner-wt-bitvec")
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 from annealer.bitvector_file import (
     _decl_is_private,
     compact_lean_file_bitvector,
@@ -36,10 +39,10 @@ from annealer.energy import compressed_energy, energy
 from annealer.proof import LeanFile
 from annealer.syntax import tokens
 
-BUCKMASTER_REPO = Path("/Users/jamescouch/dev/navier-stokes-buckmaster")
-BUCKMASTER_LEAN_CWD = Path("/Users/jamescouch/dev/buckmaster-stage1-uniqueness/lean")
 COMMIT = "ad53419de079eb8f95f60313473374624a348546"
-LAKE_BIN = os.path.expanduser("~/.elan/bin/lake")
+LAKE_BIN = os.environ.get("LAKE_BIN") or os.path.expanduser("~/.elan/bin/lake")
+BUCKMASTER_REPO = Path(os.environ.get("BUCKMASTER_REPO", ROOT / "navier-stokes-buckmaster"))
+BUCKMASTER_LEAN_CWD = Path(os.environ.get("BUCKMASTER_LEAN_CWD", BUCKMASTER_REPO / "lean"))
 
 SEED_4 = [
     "Breakdown/Cert/SupBoundReal.lean",
@@ -100,7 +103,7 @@ def evaluate_one(rel_path: str) -> dict:
         ["git", "-C", str(BUCKMASTER_REPO), "show", f"{COMMIT}:lean/{rel_path}"],
         text=True,
     )
-    cfg = Config.load("/tmp/oleaner-wt-bitvec/examples/mathlib.toml")
+    cfg = Config.load(ROOT / "examples" / "mathlib.toml")
     cfg.protect_public = True
     cfg.tactics = [
         "rfl", "omega", "norm_num", "ring", "abel", "positivity",
@@ -171,6 +174,15 @@ def evaluate_one(rel_path: str) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, default=BUCKMASTER_REPO, help="upstream navier-stokes checkout")
+    parser.add_argument("--lean-cwd", type=Path, default=BUCKMASTER_LEAN_CWD, help="Lake project used to check files")
+    parser.add_argument("--out-json", type=Path, default=ROOT / "verification" / "rule_selected_16file_bitvector_results.json")
+    parser.add_argument("--out-md", type=Path, default=ROOT / "verification" / "RULE_SELECTED_16FILE_BITVECTOR_BENCHMARK.md")
+    args = parser.parse_args()
+    global BUCKMASTER_REPO, BUCKMASTER_LEAN_CWD
+    BUCKMASTER_REPO = args.repo
+    BUCKMASTER_LEAN_CWD = args.lean_cwd
     os.nice(15)
     t_all = time.time()
     paths = select_rule_inputs()
@@ -211,12 +223,12 @@ def main() -> None:
         "total_wall_s": round(time.time() - t_all, 2),
         "results": ordered,
     }
-    out_json = Path("/tmp/oleaner-wt-bitvec/verification/rule_selected_16file_bitvector_results.json")
+    out_json = args.out_json
     out_json.write_text(json.dumps(summary, indent=2) + "\n")
 
     # Format clean markdown report
     md = [
-        "# Rule-Selected 16-File `NEXT_TEST_PROTOCOL` Benchmark (`protect_public = true`)",
+        "# Rule-Selected 16-File Bitvector Benchmark (`protect_public = true`)",
         "",
         f"- **Upstream commit:** `tristanbuckmaster/navier-stokes` @ `{COMMIT}` (read directly via `git show <commit>:lean/<path>`)",
         f"- **Rule selection:** 4 prior files + all remaining `.lean` files in `lean/` importing only `Mathlib` with `<= 400` lines (`16` total in repository; `{len(dropped)}` file(s) failing unmodified standalone check dropped per protocol rule -> **`{len(kept)}` kept files**).",
@@ -247,7 +259,7 @@ def main() -> None:
         for r in dropped:
             md.append(f"- `{r['path']}`: dropped — {r['drop_reason']}.")
 
-    out_md = Path("/tmp/oleaner-wt-bitvec/verification/RULE_SELECTED_16FILE_BITVECTOR_BENCHMARK.md")
+    out_md = args.out_md
     out_md.write_text("\n".join(md) + "\n")
     print(f"\nSUMMARY: tokens={wins_tok}/{len(kept)} ({summary['verdict_tokens']}), compressed={wins_lz}/{len(kept)} ({summary['verdict_compressed']}) in {summary['total_wall_s']}s", flush=True)
 
